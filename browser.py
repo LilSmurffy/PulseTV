@@ -5,7 +5,9 @@ def resource(file,kind):
     return 'data:'+kind+';base64,'+base64.b64encode((root/file).read_bytes()).decode()
 page=(root/'index.html').read_text(encoding='utf-8')
 page=page.replace('href="icon.svg"','href="'+resource('icon.svg','image/svg+xml')+'"')
-style=(root/'app.css').read_text(encoding='utf-8')+'\n'+(root/'live.css').read_text(encoding='utf-8')
+style='\n'.join((root/file).read_text(encoding='utf-8') for file in ['app.css','live.css','studio.css'])
+for hosted in ('<link rel="stylesheet" href="studio.css">','<link rel="manifest" href="manifest.webmanifest">','<link rel="apple-touch-icon" href="app-icon.png">'):
+    page=page.replace(hosted,'')
 page=page.replace('<link rel="stylesheet" href="live.css">','')
 for file in root.iterdir():
     if file.suffix in ('.ttf','.webp'):

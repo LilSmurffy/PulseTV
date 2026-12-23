@@ -28,7 +28,7 @@ const stations=[
   ['ai','Ai FM','Radio','RTM','Mandarin','704','https://aifm.rtm.gov.my/','https://playerservices.streamtheworld.com/api/livestream-redirect/AI_FMAAC.aac'],
   ['minnal','Minnal FM','Radio','RTM','Tamil','703','https://minnalfm.rtm.gov.my/','https://playerservices.streamtheworld.com/api/livestream-redirect/MINNAL_FMAAC.aac']
 ].map(([id,name,group,source,lang,tvg,page,url])=>({id,name,group,source,lang,tvg,page,url}));
-const featured=[['sukan','court'],['tv3','drama'],['awani','city'],['tvs','jungle']];
+const featured=[['LoveNature.ca@HD','sarawak'],['FIFAPlus.uk@English','football'],['DW.de@English','city'],['BBCEarth.uk@US','jungle']];
 const groups=[['Sports','football'],['News','city'],['Entertainment','drama'],['Discovery','jungle']];
 const guideUrl='https://weareblahs.github.io/epg/mytv.xml';
 const tZ='Asia/Kuala_Lumpur', fmTime=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:tZ}), fmDate=new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:tZ});

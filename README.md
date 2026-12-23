@@ -1,48 +1,46 @@
-<p align="center"><img src="android/banner.png" width="240" alt="Pulse TV"></p>
+<p align="center"><img src="android/banner.png" width="230" alt="Pulse TV"></p>
 
-# Pulse TV 1.1.0
+# Pulse TV 2.0
 
-Watch live TV, browse radio and organise your own channels. The Android app plays supported streams in Pulse and opens broadcaster websites in a separate viewer inside the APK. No Pulse account is required.
+A personal TV and radio player for Android, Android TV, iPhone, iPad and desktop. Pick a theme, find a live stream that works on your network and save your favourite channels. The app connects directly to broadcasters.
 
-**[Download the Android APK](https://raw.githubusercontent.com/LilSmurffy/PulseTV/main/downloads/PulseTV.apk)** · [Browser edition](https://github.com/LilSmurffy/PulseTV/raw/refs/heads/main/downloads/PulseTV.html) · [SHA-256 checksums](downloads/SHA256SUMS.txt) · [Release notes](RELEASE.md)
+**[Android APK](https://raw.githubusercontent.com/LilSmurffy/PulseTV/main/downloads/PulseTV.apk)** · [Desktop HTML](https://github.com/LilSmurffy/PulseTV/raw/refs/heads/main/downloads/PulseTV.html) · [iOS web app bundle for hosting](https://github.com/LilSmurffy/PulseTV/raw/refs/heads/main/downloads/PulseTV-web.zip) · [Checksums](downloads/SHA256SUMS.txt) · [Release notes](RELEASE.md)
 
-**Already using 1.0?** Open the new launcher named **Pulse TV 1.1**. It installs alongside 1.0 because the earlier build used a one-time signing key. The two apps have separate settings, favourites and imports. Keep 1.0 until you have saved the original links or files you need.
+<img src="assets/sarawak.webp" width="100%" alt="A rhinoceros hornbill in a Borneo rainforest, the new Pulse TV nature banner">
 
-## Start watching
+## Install
 
-1. Open **Home → World TV → Browse** or **Live TV → IPTV-org**. The [IPTV-org category playlist](https://iptv-org.github.io/iptv/index.category.m3u) is built in.
-2. Combine **Categories**, **Countries** and search. Try **Sports**, **Movies** or **News**. The **Malaysia** shortcut also includes local broadcaster pages and radio.
-3. Tap a channel to watch. In the Pulse player, **Previous** and **Next** stay within your selected results. Use the mini-player to keep watching while browsing. A heart saves the channel in **My list**.
-4. Tap **Refresh** in Live TV for a newer catalogue. Pulse keeps the existing list if the update fails. Catalogue browsing works offline. Live viewing needs internet.
-
-The included snapshot has **8,349 unique HTTPS HLS stream links in 30 categories**. A channel listed under several categories appears in each one. Live availability depends on the broadcaster, region, device and current schedule.
-
-## Pick a version
-
-| Platform | Setup |
+| Device | What to do |
 | --- | --- |
-| Android phone or tablet | Open the APK on Android 8.0 or later with a current Android System WebView. |
-| Android TV | Transfer the APK, open it in a file manager and use the directional pad, OK and Back. The TV needs a working WebView. |
-| Desktop browser | Save the HTML file before opening it. The browser edition opens provider pages in a new tab. |
+| Android 8.0 or newer | Open the APK with a current Android System WebView installed. Version 2.0 uses the same app ID and signing certificate as 1.1. Keep 1.1 installed while updating. |
+| Android TV | Transfer the APK, install from a file manager and use the remote. The device needs a working WebView. |
+| iPhone or iPad | Open a hosted edition of Pulse TV in Safari. Choose **Share → Add to Home Screen**, turn on **Open as Web App** if shown, then tap **Add**. |
+| Web host | Extract the [web bundle](downloads/PulseTV-web.zip) to its own HTTPS directory. Open the directory URL in Safari. [Hosting instructions](docs/BUILD.md#host-the-iphone-and-ipad-edition) |
+| Desktop | Save the single HTML file to disk and open it in a current browser. |
 
-If GitHub shows a preview instead of downloading, select **Download raw file**. The [full project ZIP](https://github.com/LilSmurffy/PulseTV/archive/refs/heads/main.zip) contains both builds in the **downloads** folder.
+The iOS edition is a Home Screen web app. The ZIP contains its website files. It cannot be installed directly as an IPA. Earlier Android 1.0 builds have a separate app ID and keep separate data.
 
-## What opens when you tap a channel
+## Find something that plays
 
-| Symbol | Android behaviour |
-| --- | --- |
-| Green play triangle | Uses a direct stream with Pulse controls. The built-in Android video player can take over if inline playback fails to start. |
-| TV screen | Opens the broadcaster's page in Pulse TV. Use **Back to Pulse TV** to return. Some providers ask you to select a stream, sign in or use a supported device. |
-| Heart | Saves a favourite locally. |
-| Bell | Shows a reminder while Pulse is open. |
+1. Open **Live TV → Picks**. The 13 links in Picks started playing during the [release check](RELEASE.md#playback-check). The selection includes sports, documentaries, news and a Malaysian kids channel.
+2. Choose **Check channels**. Pulse tries up to eight public video feeds, one at a time, with sound muted. This uses data. A successful batch turns on **Available only**. Repeat to test other feeds in your selection.
+3. **Available only** shows your own recent playback results on Home and Live TV. A check requires advancing video. Results expire after 30 minutes. No broadcaster is guaranteed to stay online.
+4. Turn off **Available only** to browse other channels. Try **Malaysia**, **All** or **IPTV-org**. Combine a category, country and search term. **Refresh** updates the list and **New** shows URLs added since the previous successful snapshot.
 
-Alongside World TV, the starter list includes TVS, TV AlHijrah, Awesome TV, Maah TV, DW English, France 24, four radio stations and 15 links to broadcasters including RTMKlik and Tonton. Overlapping direct links are merged. **TV guide** displays matching XMLTV listings in Malaysia time. **Add source** accepts personal M3U playlists and direct HTTPS streams.
+The bundled directory contains 8,349 unique HTTPS HLS links across 30 categories. Picks is a subset. Location, rights, codecs and network conditions can change what plays.
 
-## Learn more
+## Make it yours
 
-- [Installation, controls, privacy, sample playlists and troubleshooting](docs/USAGE.md)
-- [Build from source and verify the APK](docs/BUILD.md)
+- **Settings** is the gear at the top. Choose Lagoon, Iris, Ember, Lime or Daylight. Manage sound, motion, viewing history, playback checks and imports.
+- **Home** features an animated launch screen, channel artwork, Quick tune and category shortcuts. Illustrations represent genres. They do not show the current programme.
+- **Player** supports a mini-player, filtered channel switching and a sleep timer. Android has a second built-in video player and a separate broadcaster viewer. Website links can open in Safari on iOS.
+- **TV guide** reads XMLTV in Malaysia time. **My list** holds favourites, history, reminders and imports on this device.
+
+## Guides
+
+- [Setup, sample playlists, controls, privacy and troubleshooting](docs/USAGE.md)
+- [Build, host and verify the app](docs/BUILD.md)
 - [Publish a GitHub release](docs/PUBLISH.md)
-- [Directory sources, licences and credits](docs/SOURCES.md)
+- [Directory sources and licences](docs/SOURCES.md)
 
-The local logic, APK structure and signature checks passed. This build still needs on-device playback testing. Pulse does not host channels or supply subscriptions. Use sources you are allowed to watch and keep private URLs and signing keys out of the repository.
+Use channels you have permission to access. Pulse TV does not host or record broadcasts, issue subscriptions or supply credentials.

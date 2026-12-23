@@ -21,4 +21,4 @@ A public listing does not guarantee access or grant redistribution rights. Provi
 
 - [DM Sans licence](../assets/DM-Sans-LICENSE.txt)
 - [Lucide licence](../assets/Lucide-LICENSE.txt)
-- The app uses generated genre illustrations, custom channel labels and an original stereo test clip. Channel names and marks belong to their respective owners.
+- The app uses generated genre illustrations including the rhinoceros hornbill banner, custom channel labels and an original stereo test clip. Channel names and marks belong to their respective owners.

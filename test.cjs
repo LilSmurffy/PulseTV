@@ -26,10 +26,10 @@ const run=src=>vm.runInContext(src,scope,{timeout:15000});
 if(process.argv[2]){
  const html=fs.readFileSync(process.argv[2],"utf8");
  const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
- assert.equal(scripts.length,8);
- assert.equal(scripts[0][1],fs.readFileSync(path.join(__dirname,'assets/hls.min.js'),'utf8'));
+ assert.equal(scripts.length,11);
+ assert.equal(scripts[1][1],fs.readFileSync(path.join(__dirname,'assets/hls.min.js'),'utf8'));
  for(const s of scripts)run(s[1]);
-}else for(const f of ['hls.min','icons','data','stations','directory','guide','browse','app'])run(fs.readFileSync(path.join(__dirname,'assets',f+'.js'),'utf8'));
+}else for(const f of ['hls.min','icons','data','stations','directory','guide','browse','availability','studio','app'])run(fs.readFileSync(path.join(__dirname,'assets',f+'.js'),'utf8'));
 run(String.raw`
 assert.equal(Hls.version,'1.6.13');assert.equal(Hls.isSupported(),false);
 assert.equal(stations.length,25);
@@ -44,7 +44,7 @@ assert.ok(catalogue.every(c=>c.url.startsWith('https://')&&/\.m3u8$/i.test(new U
 assert.equal(catalogue.filter(c=>c.genres.length>1).length,458);
 assert.ok(!main.innerHTML.includes('target="_blank"'));
 assert.ok(!$('#hero').innerHTML.includes('target="_blank"'));
-assert.ok($('#hero').innerHTML.includes('https://rtmklik.rtm.gov.my/live/sukanrtm'));
+assert.match($('#hero').innerHTML,/Love Nature/);assert.equal(picks().length,13);
 const sample='#EXTM3U\n#EXTINF:-1 tvg-id="Channel.my@HD" group-title="News",Station (720p)\nhttps://example.org/1.m3u8\n';
 const testRows=directoryRows(sample+sample.replace('News','Weather')+sample.replace('https://','http://')+sample.replace('1.m3u8','2.m3u8?token=private')+sample.replace('https://','#EXTVLCOPT:http-referrer=https://example.com\nhttps://').replace('1.m3u8','3.m3u8')+sample.replace('1.m3u8','4.mpd')+sample.replace('example.org','127.0.0.1')+sample.replace('example.org','username:password@example.org'));
 assert.equal(testRows.length,1);assert.equal(testRows[0][2].join(),'News,Weather');assert.equal(directoryEntries(testRows)[0].country,'Malaysia');
@@ -71,8 +71,8 @@ press('filter','Sports');assert.ok(matched.some(c=>c.id==='sukan'));assert.ok(ma
 press('world','Music');assert.ok(matched.length>60);
 press('chip','Providers');assert.ok(matched.length>0&&matched.every(c=>!c.url));assert.doesNotMatch($('#results').innerHTML,/target="_blank"/);
 press('nav','Home');
-assert.match($('#hero').innerHTML,/Sukan RTM/);
-press('nextSlide');assert.match($('#hero').innerHTML,/TV3/);
+press('nextSlide');assert.match($('#hero').innerHTML,/FIFA/);assert.ok(main.innerHTML.includes('https://rtmklik.rtm.gov.my/live/sukanrtm'));
+press('nextSlide');assert.match($('#hero').innerHTML,/DW English/);
 press('fav','tv3');assert.ok(isFav('tv3'));
 navigate('My list');assert.match(main.innerHTML,/Open TV3 on Tonton/);
 navigate('Live TV');query='sukan';results();assert.match($('#results').innerHTML,/Sukan RTM/);assert.doesNotMatch($('#results').innerHTML,/TV3/);
@@ -129,6 +129,26 @@ const testedUrl=first.url;
 prefs.native=true;press('play',first.id);assert.equal(location.href,'pulsetv://play?url='+encodeURIComponent(testedUrl));
 location.href='file:///android_asset/index.html';prefs.native=false;
 assert.equal(directoryUrl,'https://iptv-org.github.io/iptv/index.category.m3u');
+assert.equal(availability(first),'failed');assert.equal(visibleChannel(first),false);
+press('resetChecks');assert.equal(visibleChannel(first),true);
+press('settings');assert.equal(tab,'Settings');assert.match(main.innerHTML,/Daylight/);
+for(const id of Object.keys(themes)){press('theme',id);assert.equal(get('prefs',{}).theme,id)}
+press('theme','lagoon');press('pref','availableOnly');assert.equal(get('prefs',{}).availableOnly,true);
+navigate('Live TV');assert.equal(matched.length,0);
+const sampleMotion={paused:false,ended:false,readyState:3,currentTime:124,videoWidth:640,videoHeight:360};
+const detector=observePlayback(sampleMotion,first);
+assert.ok(!detector());sampleMotion.currentTime=124.15;assert.ok(!detector());
+sampleMotion.currentTime=125;assert.ok(detector());
+sampleMotion.paused=true;sampleMotion.currentTime=126;assert.ok(!detector());
+report(first,'yes');results();assert.equal(matched.length,1);assert.equal(matched[0],first);
+assert.ok(!verified({...first,checkKey:'',url:'https://example.org/different.m3u8'}));
+reports[reportKey(first)].at-=freshFor+1;results();assert.equal(matched.length,0);
+press('allAgain');press('resetChecks');assert.ok(!prefs.availableOnly);
+assert.ok(!checkable(byId('tv3'))&&!checkable(byId('traxx'))&&checkable(byId('tvs')));
+markUpdates([first],[[first.tvg,first.name,first.genres,first.url],[second.tvg,second.name,second.genres,second.url]]);
+press('chip','New');assert.equal(matched.length,1);assert.equal(matched[0],second);
+press('chip','All');
+console.log('PASS: theme and preference persistence, verified-only results, failed and expired checks, new channels, motion detection.');
 console.log('PASS: 8,349 streams, 30 categories, search, filters, favourites, Malaysian time, M3U, XMLTV, reminders, mini-player, filtered channel changes, in-app fallback and removal.');
 `);
 
@@ -136,6 +156,16 @@ console.log('PASS: 8,349 streams, 30 categories, search, filters, favourites, Ma
 run(String.raw`
 (async()=>{
  const oldList=catalogue;
+ const keepCreate=document.createElement,keepBody=document.body;
+ let released=false;
+ document.body={appendChild(){}};
+ document.createElement=()=>({setAttribute(){},canPlayType(){return 'probably'},paused:false,readyState:4,currentTime:40,videoWidth:1280,videoHeight:720,
+  play(){this.onplaying();this.currentTime+=1;this.ontimeupdate();return Promise.resolve()},pause(){},removeAttribute(){},load(){},remove(){released=true}});
+ assert.equal(await testChannel(byId('tvs'),{}),'yes');assert.ok(released);
+ press('chip','Malaysia');await checkBatch();assert.ok(prefs.availableOnly&&matched.length>0&&matched.every(verified));
+ assert.ok(!batch);press('allAgain');press('resetChecks');press('chip','Picks');assert.ok(matched.length>=6&&matched.every(checkable));
+ press('chip','All');document.createElement=keepCreate;document.body=keepBody;
+ console.log('PASS: actual batch path with simulated video motion and release, automatic verified-only view and news picks.');
  const seenRequests=[];
  fetchText=async url=>{seenRequests.push(url);return '#EXTM3U\n'};
  await refreshDirectory();

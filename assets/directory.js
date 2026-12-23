@@ -104,7 +104,7 @@ async function restoreDirectory(){
   if(!snap||refreshing||lastRefresh||!Array.isArray(snap.rows)||!snap.rows.length)return;
   const valid=snap.rows.every(r=>Array.isArray(r)&&Array.isArray(r[2])&&typeof r[1]==='string'&&safeUrl(r[3])===r[3]);
   if(!valid)return;
-  catalogue=directoryEntries(snap.rows);lastRefresh=snap.time;rebuild();
+  newLinks=new Set(snap.added||[]);catalogue=directoryEntries(snap.rows);lastRefresh=snap.time;rebuild();
   if(tab==='Live TV'&&!modal.open){results();updateStatus()}else if(tab==='Home'&&!playing)home()
  }catch{}
 }
@@ -123,9 +123,9 @@ async function refreshDirectory(){
    }catch{}
   }
   if(!rows)throw Error();
-  catalogue=directoryEntries(rows);lastRefresh=Date.now();rebuild();
-  dirStatus='Updated '+fmt(rows.length)+' IPTV-org streams';
-  try{await cacheDir({time:lastRefresh,rows})}catch{dirStatus+=' · This session only'}
+  markUpdates(catalogue,rows);catalogue=directoryEntries(rows);lastRefresh=Date.now();rebuild();
+  dirStatus='Updated '+fmt(rows.length)+' streams · '+fmt(newLinks.size)+' new';
+  try{await cacheDir({time:lastRefresh,rows,added:[...newLinks]})}catch{dirStatus+=' · This session only'}
   if(tab==='Live TV')library();else if(tab==='Home'&&!playing)home()
  }catch{dirStatus='Update failed. Your existing channels are still available.'}
  finally{refreshing=false;updateStatus();toast(dirStatus)}
