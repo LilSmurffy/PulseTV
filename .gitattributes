@@ -1,0 +1,8 @@
+* text=auto eol=lf
+downloads/* -text
+*.png binary
+*.mp4 binary
+*.ttf binary
+*.webp binary
+*.apk binary
+assets/*-LICENSE.txt -text
