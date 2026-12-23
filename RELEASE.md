@@ -1,22 +1,20 @@
-# Pulse TV 1.0.0
+# Pulse TV 1.1.0
 
-Public test build for Android and desktop browsers. The Android version name is 1.0 and the version code is 1.
+[Android APK](https://raw.githubusercontent.com/LilSmurffy/PulseTV/main/downloads/PulseTV.apk) · [Browser edition](https://github.com/LilSmurffy/PulseTV/raw/refs/heads/main/downloads/PulseTV.html) · [Checksums](downloads/SHA256SUMS.txt) · [User guide](docs/USAGE.md)
 
-## Choose a download
+## Android installation
 
-- **PulseTV.apk** installs on Android 8.0 or newer with a current WebView. Android TV includes a launcher entry and remote controls.
-- **PulseTV.html** opens locally in a current browser. Save the file before opening it.
-- **SHA256SUMS.txt** lists the SHA-256 hashes for the APK and HTML.
-- **Source code** contains the app, documentation, build scripts, artwork and tests.
+The launcher is **Pulse TV 1.1**. The package ID is `my.pulse.live`, version name `1.1`, version code `2`. Install it alongside the earlier public build. Version 1.0 used a different signing key and package ID. Favourites, history, guides, settings and private imports do not transfer automatically.
 
-Open the profile and select **Test the player** to check offline video and stereo sound. Select **Live TV → In-app** to try direct playback. A diagonal arrow opens a provider page.
+## New in this build
 
-## Included
+- The APK opens broadcaster links in an internal viewer with a visible return button and a fullscreen video handler. The desktop HTML edition still uses a separate browser tab.
+- World TV bundles 8,349 distinct HTTPS HLS links from the IPTV-org category list, with 30 categories. Search, filter by country, sort or jump to Malaysia.
+- Previous and Next follow the current selection in the Pulse player. Manual refresh keeps the previous catalogue if the download is invalid or fails.
+- Both builds include hls.js 1.6.13. The Android build has an additional built-in video player for compatible streams.
 
-- Six direct video links, four direct radio feeds and 15 provider entries.
-- M3U and direct HTTPS imports, XMLTV matching, Malaysian local time and in-app reminders.
-- Favourites, optional recent history, a mini-player, channel switching and a sleep timer.
+## Checks and limitations
 
-## Known limits
+The APK v2 signature, package structure and file hashes passed local checks. Offline tests exercised the source, the packaged HTML and the interface extracted from the APK. They simulated playback errors and catalogue refresh. No Android device, live channel or provider sign-in was tested for this release.
 
-Local package and logic tests passed. Installation on a real Android device, visual layout and individual live feeds remain unverified. Availability depends on each provider. The build has a one-time signing key, so a separately signed rebuild will require a fresh installation. Keep your original playlist and guide files.
+HTTP-only feeds, DASH, links requiring custom headers and certain URL parameters are excluded from World TV. Some supported links may still be offline, geoblocked or incompatible. Provider websites may decline embedded playback. No DRM keys or subscription credentials are included.

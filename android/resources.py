@@ -1,6 +1,6 @@
 """Binary Android manifest and a drawable table for launcher artwork."""
 from dex import u2,u4,pad
-pkg='my.pulse.viewer'
+pkg='my.pulse.live'
 nil=0xffffffff
 def chunk(kind,head,body):
     return u2(kind,len(head)+8)+u4(len(head)+8+len(body))+head+body
@@ -45,12 +45,12 @@ def manifest():
     def end(name):node(259,u4(nil,idx(name)))
     def tag(key,**kw):start(key,**kw);end(key)
     node(256,u4(android,ns))
-    start('manifest',package=pkg,versionCode=1,versionName='1.0')
+    start('manifest',package=pkg,versionCode=2,versionName='1.1')
     tag('uses-sdk',minSdkVersion=26,targetSdkVersion=34)
     tag('uses-permission',name='android.permission.INTERNET')
     tag('uses-feature',name='android.hardware.touchscreen',required=False)
     tag('uses-feature',name='android.software.leanback',required=False)
-    start('application',label='Pulse TV',theme=0x0103022e,hardwareAccelerated=True,allowBackup=False,
+    start('application',label='Pulse TV 1.1',theme=0x0103022e,hardwareAccelerated=True,allowBackup=False,
           usesCleartextTraffic=False,icon=0x7f010000,banner=0x7f010001)
     start('activity',name=pkg+'.Home',exported=True,configChanges=0x4b0)
     start('intent-filter')
@@ -59,6 +59,7 @@ def manifest():
     tag('category',name='android.intent.category.LEANBACK_LAUNCHER')
     end('intent-filter');end('activity')
     tag('activity',name=pkg+'.Player',theme=0x0103022f,exported=False,configChanges=0x4b0)
+    tag('activity',name=pkg+'.Provider',theme=0x0103022e,exported=False,configChanges=0x4b0)
     end('application');end('manifest');node(257,u4(android,ns))
     return chunk(3,b'',pool(strings)+chunk(384,b'',u4(*attr.values()))+b''.join(nodes))
 

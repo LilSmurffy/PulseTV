@@ -9,16 +9,19 @@
 | `assets/index.html`, `assets/app.css`, `assets/icons.js` | App shell, responsive layout and icons |
 | `assets/app.js` | Navigation, profile, searches, history, favourites, direct playback, timer and remote controls |
 | `assets/data.js` | Built-in channel catalogue, URL validation, M3U reader, XMLTV matching and Malaysia time formatting |
+| `assets/directory.js`, `assets/stations.js`, `catalogue.cjs` | World TV parser, embedded snapshot and refresh logic |
+| `assets/browse.js`, `assets/live.css` | Category and country menus, sorting and filtered playback queue |
+| `assets/hls.min.js` | Bundled hls.js engine, version 1.6.13 |
 | `assets/guide.js` | Import forms, file and network limits, listings, reminders and channel removal |
 | `assets/stereo.mp4` | Local ten-second video with alternating audio channels |
 | `browser.py` | Embeds the scripts, CSS, fonts, artwork and sample video in a portable HTML file |
-| `android/native.py` | Home activity, file chooser, link routing and the optional Android VideoView activity |
+| `android/native.py` | Local interface, file chooser, internal video player and isolated broadcaster viewer with fullscreen controls |
 | `android/dex.py`, `android/resources.py` | Small DEX emitter, binary Android manifest and icon resources |
 | `android/package.py`, `android/check.py` | APK packaging, signing and structural checks |
 | `test.cjs` | Offline logic tests using a simulated DOM and media player |
-| `downloads/` | The distributed v1.0 files and their SHA-256 checksums |
+| `downloads/` | The distributed v1.1 files and their SHA-256 checksums |
 
-The Android package ID is `my.pulse.viewer`. Version 1.0 has version code 1, minimum API 26 and target API 34. The build scripts generate a small Android wrapper directly. This project has no Gradle or Android Studio setup.
+The Android package ID is `my.pulse.live`. Version 1.1 has version code 2, minimum API 26 and target API 34. The build scripts generate a small Android wrapper directly. This project has no Gradle or Android Studio setup.
 
 ## Build locally
 
@@ -35,7 +38,7 @@ On systems where Python 3 is named `python3`, replace `python` with `python3`. T
 
 ## Signing and updates
 
-The supplied APK has a one-time signing key. The private key is not available for signing future builds. **A new build signed with another key cannot be installed as an in-place update to this APK.** Preserve your playlist URLs and guide files before replacing it. Removing an installed app can erase its local settings.
+Version 1.0 used a one-time signing key. Version 1.1 uses a separate package ID and a different signing certificate, so the two versions can coexist. The signing key for the supplied build is outside the repository. **A build signed with a different key cannot update this APK in place.** Preserve your playlist URLs and guide files before replacing it. Removing an installed app can erase its local settings.
 
 For your own update series, set `PULSE_KEY` to the path of your own unencrypted RSA PEM private key **outside the repository** before packaging. Restrict access to the key, keep a secure backup, and never add the key to Git, release assets, logs or chat. The default build creates a fresh key in memory if the variable is absent. Keep the same key and signing certificate for future versions. Increase `versionCode` and update `versionName` in `android/resources.py` for each release. See [Android app signing](https://developer.android.com/studio/publish/app-signing).
 
@@ -67,7 +70,7 @@ node test.cjs
 node test.cjs downloads/PulseTV.html
 ```
 
-The tests cover catalogue and navigation state, filtering, playlist parsing, duplicates, input escaping, time conversion, XMLTV fixtures, favourites, reminders, mini-player state, channel changes and removal. They expect the original 25-entry catalogue. Adjust the catalogue assertions when editing the list.
+The tests cover catalogue and navigation state, filtering, playlist parsing, duplicates, input escaping, time conversion, XMLTV fixtures, favourites, reminders, mini-player state, channel changes and removal. They also simulate the HLS error path, Android fallback, failed refresh, mirror and cache behaviour. Assertions use the 25-entry starter list and the 8,349-link World TV snapshot. Update the fixture counts when replacing the list.
 
 Local checks inspect the ZIP, resources, manifest, DEX layout and APK v2 signature. They do not emulate Android, run a video decoder, render a screen or contact a channel server. Official Android SDK verification and on-device results are still pending for this version.
 
@@ -75,11 +78,27 @@ Local checks inspect the ZIP, resources, manifest, DEX layout and APK v2 signatu
 
 1. Install the APK. Open the offline stereo clip in portrait and landscape.
 2. Play an available direct feed. Minimise it, switch channels and try the timer.
-3. Open an external provider link. Check that Back returns to Pulse.
+3. Try a broadcaster page. Check that the domain and return button are visible, then enter fullscreen. Verify that Back exits fullscreen and returns to Pulse without an external browser.
 4. Import a short playlist from a file, add a favourite and restart the app to check persistence.
 5. Import an XMLTV file and leave Pulse open for a test reminder.
 6. On a TV, test remote focus, OK and Back, including the source dialog.
 
-## Change the catalogue
+## Android playback paths
+
+The home activity loads an embedded HTML document. Direct media starts with the video element or bundled hls.js, depending on HLS support. If both inline paths fail to begin playback, the foreground player can use the APK's private VideoView activity. A closed or superseded player ignores stale callbacks. The video activity receives a validated HTTPS URL via an explicit internal intent.
+
+Broadcaster entries open in a second, non-exported activity. The provider WebView has an Android return control, shows the current domain and blocks non-HTTPS navigation. It has no JavaScript bridge, file access or file chooser. The document picker belongs to the local import screen. The Android wrapper contains no external browser launch action.
+
+## Rebuild World TV
+
+The packaged catalogue is ready for offline browsing. To prepare a newer snapshot, download [the category M3U](https://iptv-org.github.io/iptv/index.category.m3u) and pass its local path to the packer.
+
+```text
+node catalogue.cjs /path/to/index.category.m3u
+```
+
+Review the generated `assets/stations.js` and counts, update the tests and documentation, then rebuild the HTML and APK. The snapshot generator and Live TV refresh use the same filtering logic. The public playlist stays separate from personal imports. Do not commit private playlists.
+
+## Change the starter catalogue
 
 Edit `assets/data.js`. Each station has a stable ID, display name, category, provider, language, guide ID, provider page and optional direct HTTPS URL. Preserve existing IDs to keep favourites attached. If a station is removed, also check the featured list, logo rules, catalogue table and tests. To change the starting profile for a new installation, edit `prefs` in `assets/app.js`. Build the HTML again before making the APK.

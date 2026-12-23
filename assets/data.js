@@ -76,14 +76,14 @@ function xmlTime(s){
   const offset=m[7]?(m[7]==='-'?-1:1)*(+m[8]*60+ +m[9]):0;
   return Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]-offset,+(m[6]||0));
 }
-const normal=s=>(s||'').toLowerCase().replace(/@.*$|\(.*?\)/g,'').trim().replace(/\.my$/,'').replace(/[^a-z0-9]/g,'');
+const normal=s=>(s||'').toLowerCase().replace(/@.*$|\(.*?\)/g,'').trim().replace(/\.my$/,'').replace(/[^\p{L}\p{N}]/gu,'');
 function parseGuide(text,channels){
   if(/<!ENTITY/i.test(text))throw Error('Unsupported XML entities.');
   const doc=new DOMParser().parseFromString(text,'application/xml');
   if(doc.querySelector('parsererror')||doc.documentElement.localName!=='tv')throw Error('Choose a valid XMLTV schedule.');
   const names=new Map(),result={}, aliases=new Map(),now=Date.now();
   for(const c of channels){
-    for(const n of [c.tvg,c.name])if(n){const k=normal(n); if(!names.has(k))names.set(k,new Set());names.get(k).add(c.id)}
+    for(const n of [c.tvg,c.name])if(n){const k=normal(n); if(!k)continue; if(!names.has(k))names.set(k,new Set());names.get(k).add(c.id)}
   }
   for(const el of doc.querySelectorAll('channel[id]'))aliases.set(el.id,normal(el.querySelector('display-name')?.textContent));
   for(const el of doc.getElementsByTagName('programme')){

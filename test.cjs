@@ -2,6 +2,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const xml=require("xml-js");
 const path=require("node:path");
+assert.equal(require('./assets/hls.min.js').version,'1.6.13');
 const nodes=new Map();
 function el(k){
  if(!nodes.has(k))nodes.set(k,{innerHTML:'',classList:{add(){},remove(){},contains(){return false},toggle(){}},hidden:true,value:'',isConnected:true,open:false,showModal(){this.open=true},close(){this.open=false},setAttribute(){},scrollIntoView(){},focus(){},play(){return Promise.resolve()},pause(){},load(){},removeAttribute(){}})
@@ -17,26 +18,67 @@ class DOMParser{
  }
 }
 const sandbox={document,assert,console,URL,TextDecoder,DOMParser,AbortController,location:{href:'file:///android_asset/index.html'},scrollTo(){},setInterval(){},setTimeout(){},clearTimeout(){},localStorage:{getItem:k=>storage.get(k),setItem:(k,x)=>storage.set(k,x)}};
+sandbox.self=sandbox.window=sandbox;
+sandbox.navigator={userAgent:'Pulse TV test'};
+sandbox.TextEncoder=TextEncoder;
 const scope=vm.createContext(sandbox);
-const run=src=>vm.runInContext(src,scope,{timeout:3000});
+const run=src=>vm.runInContext(src,scope,{timeout:15000});
 if(process.argv[2]){
  const html=fs.readFileSync(process.argv[2],"utf8");
  const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
- assert.equal(scripts.length,4);
+ assert.equal(scripts.length,8);
+ assert.equal(scripts[0][1],fs.readFileSync(path.join(__dirname,'assets/hls.min.js'),'utf8'));
  for(const s of scripts)run(s[1]);
-}else for(const f of ['icons','data','guide','app'])run(fs.readFileSync(path.join(__dirname,'assets',f+'.js'),'utf8'));
+}else for(const f of ['hls.min','icons','data','stations','directory','guide','browse','app'])run(fs.readFileSync(path.join(__dirname,'assets',f+'.js'),'utf8'));
 run(String.raw`
-assert.equal(channels.length,25);
-assert.equal(new Set(channels.map(c=>c.id)).size,25)
-assert.equal(channels.filter(c=>c.url).length,10)
+assert.equal(Hls.version,'1.6.13');assert.equal(Hls.isSupported(),false);
+assert.equal(stations.length,25);
+assert.equal(new Set(channels.map(c=>c.id)).size,channels.length)
+assert.equal(stations.filter(c=>c.url).length,10)
 assert.ok(channels.every(c=>safeUrl(c.url||c.page)));
 assert.match(main.innerHTML,/Quick tune/);
+assert.match(main.innerHTML,/World TV/);assert.match(main.innerHTML,/8,349/);
+assert.equal(catalogue.length,8349);assert.equal(new Set(catalogue.map(c=>c.url)).size,8349);
+assert.equal(new Set(catalogue.flatMap(c=>c.genres)).size,30);
+assert.ok(catalogue.every(c=>c.url.startsWith('https://')&&/\.m3u8$/i.test(new URL(c.url).pathname)));
+assert.equal(catalogue.filter(c=>c.genres.length>1).length,458);
+assert.ok(!main.innerHTML.includes('target="_blank"'));
+assert.ok(!$('#hero').innerHTML.includes('target="_blank"'));
+assert.ok($('#hero').innerHTML.includes('https://rtmklik.rtm.gov.my/live/sukanrtm'));
+const sample='#EXTM3U\n#EXTINF:-1 tvg-id="Channel.my@HD" group-title="News",Station (720p)\nhttps://example.org/1.m3u8\n';
+const testRows=directoryRows(sample+sample.replace('News','Weather')+sample.replace('https://','http://')+sample.replace('1.m3u8','2.m3u8?token=private')+sample.replace('https://','#EXTVLCOPT:http-referrer=https://example.com\nhttps://').replace('1.m3u8','3.m3u8')+sample.replace('1.m3u8','4.mpd')+sample.replace('example.org','127.0.0.1')+sample.replace('example.org','username:password@example.org'));
+assert.equal(testRows.length,1);assert.equal(testRows[0][2].join(),'News,Weather');assert.equal(directoryEntries(testRows)[0].country,'Malaysia');
+press('categories');assert.ok(modal.open);assert.match($('#option-list').innerHTML,/Weather/);
+press('choose','Weather');assert.equal(filter,'IPTV-org');assert.ok(matched.length>1&&matched.every(c=>c.genres.includes('Weather')));
+press('sort');assert.equal(sortMode,'name');assert.ok(matched[0].name.localeCompare(matched.at(-1).name)<=0);
+press('sort');assert.equal(sortMode,'country');press('sort');assert.equal(sortMode,'default');
+for(const group of new Set(catalogue.flatMap(c=>c.genres))){
+ genreFilter=group;results();assert.ok(matched.length>0,group);
+ assert.ok(matched.every(c=>c.genres.includes(group)));
+ assert.equal(matched.length,catalogue.filter(c=>c.genres.includes(group)).length,group)
+}
+press('world','Movies');assert.ok(matched.length>60);press('more');assert.equal(limit,120);
+press('options','country');assert.match($('#option-list').innerHTML,/Malaysia/);
+press('choose','MY');assert.ok(matched.some(c=>c.id==='maah'));
+press('chip','IPTV-org');assert.equal(matched.length,8349);assert.equal(genreFilter,'');assert.equal(countryFilter,'');
+press('options','country');press('choose','MY');assert.equal(matched.length,2);assert.ok(matched.every(c=>c.code==='MY'));
+const myIDs=matched.map(c=>c.id);
+press('play',myIDs[0]);assert.equal(playing.id,myIDs[0]);assert.equal(queue.length,2);assert.equal(video.src,matched[0].url);
+press('zap','1');assert.equal(playing.id,myIDs[1]);press('zap','1');assert.equal(playing.id,myIDs[0]);press('zap','-1');assert.equal(playing.id,myIDs[1]);
+const stale=video.onerror;press('stop');stale();assert.ok(!playing);assert.equal(location.href,'file:///android_asset/index.html');
+press('filter','Malaysia');assert.ok(matched.length>18&&matched.every(c=>c.code==='MY'));assert.ok(matched.some(c=>c.id==='tv3'));
+press('filter','Sports');assert.ok(matched.some(c=>c.id==='sukan'));assert.ok(matched.every(c=>c.genres.includes('Sports')));
+press('world','Music');assert.ok(matched.length>60);
+press('chip','Providers');assert.ok(matched.length>0&&matched.every(c=>!c.url));assert.doesNotMatch($('#results').innerHTML,/target="_blank"/);
+press('nav','Home');
 assert.match($('#hero').innerHTML,/Sukan RTM/);
 press('nextSlide');assert.match($('#hero').innerHTML,/TV3/);
 press('fav','tv3');assert.ok(isFav('tv3'));
 navigate('My list');assert.match(main.innerHTML,/Open TV3 on Tonton/);
 navigate('Live TV');query='sukan';results();assert.match($('#results').innerHTML,/Sukan RTM/);assert.doesNotMatch($('#results').innerHTML,/TV3/);
 query='';filter='In-app';results();assert.doesNotMatch($('#results').innerHTML,/Tonton/);
+assert.notEqual(normal('新闻'),normal('电影'));
+assert.equal(normal('TV-1.my@HD'),'tv1');
 assert.equal(xmlTime('20261223110000 +0800'),Date.UTC(2026,11,23,3));
 assert.equal(tm(Date.UTC(2026,11,23,3)),'11:00');
 assert.equal(xmlTime('20261223000000 -0500'),Date.UTC(2026,11,23,5));
@@ -60,5 +102,53 @@ press('test');assert.equal(playing.id,'test');assert.ok(video.src.includes('ster
 press('mini');assert.equal(player.className,'mini');press('max');assert.equal(player.className,'big');press('stop');assert.ok(!playing);
 press('play',custom[0].id);assert.equal(playing.name,'Sample One');press('zap','1');assert.equal(playing.name,'<img src=x>');stop();
 removeChannels(new Set(custom.map(c=>c.id)));assert.equal(custom.length,0);
-console.log('PASS: catalogue, home, search, favourites, Malaysian time, input validation, M3U import, XMLTV matching, reminders, player state, channel changes, removal.');
+
+// Simulate an inline HLS failure followed by a failed video element. The only
+// Android destination for a direct stream must be the app's own player.
+globalThis.Hls=class MockHls{
+ static Events={ERROR:'fatal',MANIFEST_PARSED:'ready'};
+ static isSupported(){return true}
+ constructor(){this.handlers={}}
+ on(k,fn){this.handlers[k]=fn}
+ loadSource(url){this.url=url}
+ attachMedia(v){this.media=v}
+ destroy(){this.destroyed=true}
+};
+player.classList.contains=k=>player.className===k;
+press('world','News');const first=matched[0],second=matched[1];
+press('play',first.id);const oldHls=hls;assert.equal(oldHls.url,first.url);
+press('zap','1');assert.equal(playing.id,second.id);assert.ok(oldHls.destroyed);
+oldHls.handlers.fatal('',{fatal:true});assert.equal(playing.id,second.id);
+const engine=hls;engine.handlers.fatal('',{fatal:true});assert.ok(engine.destroyed);
+assert.equal(video.src,second.url);assert.equal(hls,null);video.onerror();
+assert.equal(location.href,'pulsetv://play?url='+encodeURIComponent(second.url));assert.ok(!playing);
+location.href='file:///android_asset/index.html';press('play',first.id);press('mini');
+hls.handlers.fatal('',{fatal:true});video.onerror();assert.equal(location.href,'file:///android_asset/index.html');
+assert.match($('#status').innerHTML,/Retry/);stop();
+const testedUrl=first.url;
+prefs.native=true;press('play',first.id);assert.equal(location.href,'pulsetv://play?url='+encodeURIComponent(testedUrl));
+location.href='file:///android_asset/index.html';prefs.native=false;
+assert.equal(directoryUrl,'https://iptv-org.github.io/iptv/index.category.m3u');
+console.log('PASS: 8,349 streams, 30 categories, search, filters, favourites, Malaysian time, M3U, XMLTV, reminders, mini-player, filtered channel changes, in-app fallback and removal.');
 `);
+
+// Test the actual refresh path with an in-memory playlist and an unavailable cache.
+run(String.raw`
+(async()=>{
+ const oldList=catalogue;
+ const seenRequests=[];
+ fetchText=async url=>{seenRequests.push(url);return '#EXTM3U\n'};
+ await refreshDirectory();
+ assert.equal(catalogue,oldList);assert.match(dirStatus,/failed/);
+ assert.equal(seenRequests.join(),[directoryUrl,directoryMirror].join());
+ const fixture='#EXTM3U\n'+embeddedRows.map(([id,name,genres,url])=>'#EXTINF:-1 tvg-id="'+id+'" group-title="'+genres.join(';')+'",'+name+'\n'+url).join('\n');
+ fetchText=async url=>{if(url===directoryUrl)throw Error('offline');return fixture};
+ await refreshDirectory();
+ assert.ok(lastRefresh>0);assert.equal(catalogue.length,8349);assert.equal(refreshing,false);
+ assert.ok(dirStatus.startsWith('Updated '));assert.ok(!oldList.some((c,i)=>c.id!==catalogue[i].id));
+ let refreshed=false;refreshDirectory=()=>{refreshed=true};
+ sourceDialog('list','url');$('#input').value=directoryUrl;$('[data-a="submit"]').disabled=false;await addSource();
+ assert.ok(refreshed);assert.equal(filter,'IPTV-org');assert.equal(custom.length,0);assert.equal(matched.length,8349);
+ console.log('PASS: built-in URL recognition, fallback mirror, valid refresh, stable IDs and retention of existing channels on update failure.');
+})()
+`).catch(err=>{console.error(err);process.exitCode=1});

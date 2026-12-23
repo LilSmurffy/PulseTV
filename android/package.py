@@ -56,10 +56,9 @@ def sign(raw):
     block=size+item+size+b'APK Sig Block 42'
     return raw[:off]+block+raw[off:-6]+u4(off+len(block))+raw[-2:]
 if __name__=='__main__':
-    page=Path(sys.argv[1] if len(sys.argv)>1 else 'PulseTV.html').read_text()
-    page=page.replace(' https://cdn.jsdelivr.net/npm/hls.js@1.6.13/dist/hls.min.js','')
+    page=Path(sys.argv[1] if len(sys.argv)>1 else 'PulseTV.html').read_text(encoding='utf-8')
     page=page.replace("script-src 'self' 'unsafe-inline'","script-src 'unsafe-inline'")
-    result=sign(unsigned(page.encode()))
+    result=sign(unsigned(page.encode('utf-8')))
     Path('PulseTV.apk').write_bytes(result)
     print('Signed PulseTV.apk',len(result))
 

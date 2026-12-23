@@ -81,13 +81,15 @@ with zipfile.ZipFile(apk) as z:
             for pos in range(36,len(b),20):
                 a=pool[ui(b,pos+4)];datatype=b[pos+15];val=ui(b,pos+16)
                 props[a]=pool[val] if datatype==3 else val
-            if tag=='activity':activities.append(props['name'])
+            if tag=='activity':
+                activities.append(props['name'])
+                assert bool(props['exported'])==props['name'].endswith('.Home')
             if tag=='uses-permission':perms.append(props['name'])
             if tag=='uses-sdk':assert props=={'minSdkVersion':26,'targetSdkVersion':34}
-            if tag=='manifest':assert props['package']=='my.pulse.viewer'
+            if tag=='manifest':assert props['package']=='my.pulse.live' and props['versionCode']==2 and props['versionName']=='1.1'
         if k==259:assert stack.pop()==pool[ui(b,20)]
     assert not stack and perms==['android.permission.INTERNET']
-    assert activities==['my.pulse.viewer.Home','my.pulse.viewer.Player']
+    assert activities==['my.pulse.live.Home','my.pulse.live.Player','my.pulse.live.Provider']
     d=z.read('classes.dex')
     assert d[:8]==b'dex\n035\0' and ui(d,32)==len(d) and ui(d,36)==112
     assert zlib.adler32(d[12:])==ui(d,8) and hashlib.sha1(d[32:]).digest()==d[12:32]
@@ -146,12 +148,14 @@ with zipfile.ZipFile(apk) as z:
                     else:raise ValueError(op)
                 assert targets<=starts and i==units
                 count+=1
-    assert len(defs)==4 and count==10
-    assert b'file:///android_asset/index.html' in d
+    assert len(defs)==8 and count==22
+    assert b'file:///android_asset/index.html' in d and b'Back to Pulse TV' in d and b'pulsetv://play?' in d
+    assert b'android.intent.action.VIEW' not in d and b'addJavascriptInterface' not in d
+    assert b'Lmy/pulse/live/Provider;' in d and b'onShowCustomView' in d
     print('Manifest, resources, ZIP, and DEX checks pass.',count,'methods.')
     page=z.read('assets/index.html')
     assert b'video/mp4;base64,' in page and b'<script src=' not in page
-    assert page.count(b'<script>')==4
+    assert page.count(b'<script>')==8
     if Path('PulseTV.html').exists():
         browser=Path('PulseTV.html').read_bytes()
         assert browser[browser.index(b'<title>'):]==page[page.index(b'<title>'):]

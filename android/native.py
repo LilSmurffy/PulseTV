@@ -17,15 +17,34 @@ String='Ljava/lang/String;'
 Video='Landroid/widget/VideoView;'
 Media='Landroid/widget/MediaController;'
 Frame='Landroid/widget/FrameLayout$LayoutParams;'
-Main='Lmy/pulse/viewer/Home;'
-Route='Lmy/pulse/viewer/Route;'
-Picker='Lmy/pulse/viewer/Picker;'
-Player='Lmy/pulse/viewer/Player;'
+Main='Lmy/pulse/live/Home;'
+Route='Lmy/pulse/live/Route;'
+Picker='Lmy/pulse/live/Picker;'
+Player='Lmy/pulse/live/Player;'
+Provider='Lmy/pulse/live/Provider;'
+PageClient='Lmy/pulse/live/PageClient;'
+FullChrome='Lmy/pulse/live/FullChrome;'
+CustomCb='Landroid/webkit/WebChromeClient$CustomViewCallback;'
+Group='Landroid/view/ViewGroup;'
+Layout='Landroid/view/ViewGroup$LayoutParams;'
+Linear='Landroid/widget/LinearLayout;'
+Button='Landroid/widget/Button;'
+Text='Landroid/widget/TextView;'
+CharSequence='Ljava/lang/CharSequence;'
+Back='Lmy/pulse/live/Back;'
+backHost=(Back,'host',Provider)
+backLabel=(PageClient,'bar',Back)
+pageView=(Provider,'site',Web)
+pageRoot=(Provider,'root',Linear)
+pageHost=(FullChrome,'host',Provider)
+pageChrome=(Provider,'chrome',FullChrome)
+overlay=(FullChrome,'overlay',View)
+fullCallback=(FullChrome,'callback',CustomCb)
 host_route=(Route,'host',Main)
 host_picker=(Picker,'host',Main)
 web=(Main,'web',Web)
 callback=(Main,'callback',Callback)
-for owner,parent in [(Main,Activity),(Player,Activity),(Route,Client),(Picker,Chrome)]:
+for owner,parent in [(Main,Activity),(Player,Activity),(Route,Client),(Picker,Chrome),(Provider,Activity),(PageClient,Client),(FullChrome,Chrome)]:
     define(owner,parent)
     method(owner,'<init>','V',[],1,[
         direct(parent,'<init>','V',[],0),ret()
@@ -66,7 +85,7 @@ method(Picker,'onShowFileChooser','Z',[Web,Callback,Chooser],8,[
     static(Intent,'createChooser',Intent,[Intent,'Ljava/lang/CharSequence;'],1,2),obj(1),
     const(2,1),virtual(Activity,'startActivityForResult','V',[Intent,'I'],0,1,2),ret(2)
 ])
-# Every navigation from the player is consumed. Only HTTPS leaves the app.
+# Route direct media and HTTPS provider pages to separate, non-exported activities.
 method(Route,'shouldOverrideUrlLoading','Z',[Web,String],11,[
     get(0,8,host_route),
     const(6,1),
@@ -82,8 +101,8 @@ method(Route,'shouldOverrideUrlLoading','Z',[Web,String],11,[
     virtual(Activity,'startActivity','V',[Intent],0,1),ret(6),
     label('provider'),string(1,'https://'),virtual(String,'startsWith','Z',[String],10,1),val(2),zero(2,'end'),
     static(Uri,'parse',Uri,[String],10),obj(3),
-    new(1,Intent),string(2,'android.intent.action.VIEW'),direct(Intent,'<init>','V',[String,Uri],1,2,3),
-    string(2,'Watch with'),static(Intent,'createChooser',Intent,[Intent,'Ljava/lang/CharSequence;'],1,2),obj(1),
+    new(1,Intent),klass(2,Provider),direct(Intent,'<init>','V',[Context,'Ljava/lang/Class;'],1,0,2),
+    virtual(Intent,'setData',Intent,[Uri],1,3),
     virtual(Activity,'startActivity','V',[Intent],0,1),
     label('end'),ret(6)
 ])
@@ -99,5 +118,82 @@ method(Player,'onCreate','V',[Bundle],9,[
     virtual(Intent,'getDataString',String,[],5),obj(5),
     virtual(Video,'setVideoPath','V',[String],0,5),
     virtual(Video,'start','V',[],0),ret()
+])
+
+
+# The Android-controlled bar stays outside third-party page content.
+define(Back,Button)
+method(Back,'<init>','V',[Provider],2,[
+    direct(Button,'<init>','V',[Context],0,1),put(1,0,backHost),ret()
+])
+method(Back,'performClick','Z',[],2,[
+    get(0,1,backHost),virtual(Provider,'onBackPressed','V',[],0),const(0,1),ret(0)
+])
+# Third-party pages have no local navigation bridge, file chooser or external intents.
+method(Provider,'onCreate','V',[Bundle],9,[
+    sup(Activity,'onCreate','V',[Bundle],7,8),
+    new(0,Web),direct(Web,'<init>','V',[Context],0,7),
+    virtual(Web,'getSettings',Settings,[],0),obj(1),
+    const(2,1),const(3,0),
+    virtual(Settings,'setJavaScriptEnabled','V',['Z'],1,2),
+    virtual(Settings,'setDomStorageEnabled','V',['Z'],1,2),
+    virtual(Settings,'setAllowFileAccess','V',['Z'],1,3),
+    virtual(Settings,'setAllowContentAccess','V',['Z'],1,3),
+    virtual(Settings,'setMediaPlaybackRequiresUserGesture','V',['Z'],1,3),
+    virtual(Settings,'setUseWideViewPort','V',['Z'],1,2),
+    virtual(Settings,'setLoadWithOverviewMode','V',['Z'],1,2),
+    put(0,7,pageView),
+    new(5,Linear),direct(Linear,'<init>','V',[Context],5,7),put(5,7,pageRoot),
+    virtual(Linear,'setOrientation','V',['I'],5,2),
+    new(6,Back),direct(Back,'<init>','V',[Provider],6,7),
+    virtual(Text,'setAllCaps','V',['Z'],6,3),virtual(Text,'setSingleLine','V',['Z'],6,2),
+    string(1,'<  Back to Pulse TV'),virtual(Text,'setText','V',[CharSequence],6,1),
+    const(1,-1),const(4,-2),virtual(Group,'addView','V',[View,'I','I'],5,6,1,4),
+    virtual(Group,'addView','V',[View,'I','I'],5,0,1,1),
+    new(4,PageClient),direct(PageClient,'<init>','V',[],4),put(6,4,backLabel),
+    virtual(Web,'setWebViewClient','V',[Client],0,4),
+    new(4,FullChrome),direct(FullChrome,'<init>','V',[],4),put(7,4,pageHost),put(4,7,pageChrome),
+    virtual(Web,'setWebChromeClient','V',[Chrome],0,4),
+    virtual(Activity,'setContentView','V',[View],7,5),
+    virtual(Activity,'getIntent',Intent,[],7),obj(5),
+    virtual(Intent,'getDataString',String,[],5),obj(5),
+    virtual(Web,'loadUrl','V',[String],0,5),ret()
+])
+method(Provider,'onDestroy','V',[],3,[
+    get(0,2,pageRoot),get(1,2,pageView),
+    virtual(Web,'stopLoading','V',[],1),virtual(Group,'removeAllViews','V',[],0),
+    virtual(Web,'destroy','V',[],1),sup(Activity,'onDestroy','V',[],2),ret()
+])
+method(PageClient,'onPageStarted','V',[Web,String,'Landroid/graphics/Bitmap;'],7,[
+    get(0,3,backLabel),string(1,'<  Back to Pulse TV'),
+    static(Uri,'parse',Uri,[String],5),obj(2),virtual(Uri,'getHost',String,[],2),obj(2),
+    zero(2,'update'),string(1,'<  Back to Pulse TV    |    '),
+    virtual(String,'concat',String,[String],1,2),obj(1),
+    label('update'),virtual(Text,'setText','V',[CharSequence],0,1),ret()
+])
+method(PageClient,'shouldOverrideUrlLoading','Z',[Web,String],5,[
+    string(0,'https://'),virtual(String,'startsWith','Z',[String],4,0),val(1),
+    zero(1,'block'),const(1,0),ret(1),
+    label('block'),const(1,1),ret(1)
+])
+method(Provider,'onBackPressed','V',[],3,[
+    get(0,2,pageChrome),get(1,0,fullCallback),zero(1,'close'),
+    virtual(FullChrome,'onHideCustomView','V',[],0),ret(),
+    label('close'),virtual(Activity,'finish','V',[],2),ret()
+])
+method(FullChrome,'onShowCustomView','V',[View,CustomCb],7,[
+    get(0,4,fullCallback),zero(0,'show'),
+    interface(CustomCb,'onCustomViewHidden','V',[],6),ret(),
+    label('show'),put(5,4,overlay),put(6,4,fullCallback),get(0,4,pageHost),
+    new(1,Frame),const(2,-1),direct(Frame,'<init>','V',['I','I'],1,2,2),
+    virtual(Activity,'addContentView','V',[View,Layout],0,5,1),ret()
+])
+method(FullChrome,'onHideCustomView','V',[],5,[
+    get(0,4,fullCallback),zero(0,'done'),get(1,4,overlay),
+    const(2,0),put(2,4,fullCallback),put(2,4,overlay),
+    virtual(View,'getParent','Landroid/view/ViewParent;',[],1),obj(3),zero(3,'notify'),
+    cast(3,Group),virtual(Group,'removeView','V',[View],3,1),
+    label('notify'),interface(CustomCb,'onCustomViewHidden','V',[],0),
+    label('done'),ret()
 ])
 

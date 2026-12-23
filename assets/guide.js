@@ -8,12 +8,12 @@ function slot(p,now){
 }
 function guide(){
   const available=channels.filter(c=>upcoming(c).length);
-  const lineup=[...available,...channels.filter(c=>!upcoming(c).length)];
+  const lineup=[...available,...channels.filter(c=>!c.directory&&!upcoming(c).length)];
   const act=`<div class="row">${ib('refresh','','RefreshCw','Get Malaysian schedule','circle')}${button('xml','',ic('FileUp')+'XMLTV','btn miniBtn')}</div>`;
   main.innerHTML=title('TV guide',day(Date.now())+' · '+tm(Date.now())+' MYT',act)+
   `<div class="row info wrap"><div class="grow"><p>${guideLoading?'Loading the Malaysian schedule…':guideError?e(guideError):available.length?available.length+' stations with listings. Choose a row for times and reminders.':'Get Malaysian listings or import your own XMLTV guide.'}</p></div>${guideLoading?'':button('refresh','','Load MY guide','link')}</div><div class="guide">${lineup.slice(0,limit).map(c=>{
     const p=current(c),next=upcoming(c).find(x=>x.start>Date.now());
-    return `<div class="program">${openLink(c,`<span class="mini-logo">${logo(c)}</span><span class="grow cut">${e(c.name)}<small>${c.url?'In-app':e(c.source)+' ↗'}</small></span>`,'ch')}
+    return `<div class="program">${openLink(c,`<span class="mini-logo">${logo(c)}</span><span class="grow cut">${e(c.name)}<small>${c.url?'In-app':e(c.source)+(android?' · In-app page':' ↗')}</small></span>`,'ch')}
     ${p||next?button('schedule',c.id,slot(p,true)+slot(next,false),'slots','Schedule for '+c.name):'<div class="no-data">No listings · '+e(c.group)+'</div>'}</div>`
   }).join('')}</div>${lineup.length>limit?button('more','','Show more','btn more'):''}`;
   if(!requested&&!available.length&&!guideError){requested=true;loadGuide()}
@@ -56,6 +56,7 @@ function sourceDialog(type='list',method='url'){
   const isGuide=kind==='xml',single=kind==='stream';
   show('Add source',chips(['Playlist','Stream','TV guide'],isGuide?'TV guide':single?'Stream':'Playlist','source')+
     `<div class="stack"><p class="hint">${isGuide?'Match XMLTV listings using channel names or tvg-id. Times appear in MYT.':single?'Enter a direct HTTPS media URL, such as HLS (.m3u8), MP4 or an audio stream.':'Add up to 3,000 HTTPS streams from your M3U playlist. Duplicate links are skipped.'}</p>
+    ${kind==='list'?button('filter','IPTV-org',ic('Globe')+'Browse built-in IPTV-org channels','btn'):''}
     ${single?'':`<div class="row">${[['url','Link','URL'],['file','FileUp','File'],['text','ClipboardPaste','Paste']].map(([m,n,t])=>button('method',m,ic(n)+t,'miniBtn btn '+(mode===m?'highlight':''))).join('')}</div>`}
     ${single?'<label class="field">Channel name<input id="channelName" placeholder="My channel" maxlength="100"></label>':''}
     ${mode==='url'?`<label class="field">HTTPS link<input type="url" id="input" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="https://example.com/${isGuide?'guide.xml':single?'live.m3u8':'list.m3u'}"></label>`:mode==='file'?`<label class="field">${isGuide?'XMLTV file':'M3U file'}<input id="input" type="file"></label>`:`<textarea id="input" aria-label="Source text" rows="6" placeholder="Paste ${isGuide?'XMLTV':'M3U'} text here" spellcheck="false"></textarea>`}
@@ -70,6 +71,7 @@ async function addSource(){
     if(mode==='url'){
       base=safeUrl(value);
       if(!base)throw Error('Enter a valid HTTPS link without embedded usernames or passwords.');
+      if(kind==='list'&&[directoryUrl,directoryMirror].includes(base)){navigate('Live TV','IPTV-org');refreshDirectory();return}
       if(kind==='stream'||(kind==='list'&&/\.(mp4|aac|mp3|webm|m4v)($|\?)/i.test(base))){
         if(/\.mpd($|\?)/i.test(base))throw Error('DASH is unsupported. Use an HLS or MP4 source.');
         items=[entry($('#channelName')?.value||'',base,$('#group')?.value||'','')];
