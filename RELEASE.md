@@ -1,17 +1,26 @@
-# Pulse TV 2.0.0
+# Pulse TV 3.0.0
 
-[Android download](https://raw.githubusercontent.com/LilSmurffy/PulseTV/main/downloads/PulseTV.apk) · [Desktop HTML](downloads/PulseTV.html) · [iOS web bundle](downloads/PulseTV-web.zip) · [Checksums](downloads/SHA256SUMS.txt)
+[Android download](https://raw.githubusercontent.com/LilSmurffy/PulseTV/main/downloads/PulseTV.apk) · [Desktop HTML](downloads/PulseTV.html) · [iPhone and iPad web bundle](downloads/PulseTV-web.zip) · [Checksums](downloads/SHA256SUMS.txt) · [User guide](docs/USAGE.md)
 
 ## What changed
 
-- Home Screen web app for iPhone and iPad with a standalone layout, touch icon, safe-area spacing and inline HLS playback. The site requires HTTPS for installation features. Broadcaster pages may open in Safari.
-- Redesigned Home, photo banners, new channel cards, animated launch screen and player loading states. Choose from five colour themes in the gear menu.
-- Playback checks, a local 30-minute availability filter, an option to hide failures, and a New filter after directory refresh.
-- The Android app is `my.pulse.live`, version name `2.0`, version code `3`. Its signing certificate matched the distributed 1.1 APK. A real-device update remains untested.
+- Direct channels now show an animated tuning screen with a channel badge, signal rings and progress line. The transition responds to actual playback and buffering. Reduce motion disables the effects.
+- Home has four new illustrated shortcuts. Select **Settings → Organise Home** to hide or reorder the nine optional rows.
+- Radio includes 1,046 station entries in 121 countries. Choose a region, country and local area where available, or search by name and language. There are five Malaysian presets. Live station availability varies.
+- Movies and TV Shows each offer personal video playback, genre browsing, a watchlist and links to Apple TV. The directory includes 441 movie-channel links and 401 series-channel links with some overlap. The 94 movie and 100 TV storefront listings link to the provider. Region, account and purchase restrictions may apply.
+- Music plays files chosen on your device. Create and reorder playlists, like tracks, shuffle a selection, seek, repeat and use the mini-player. No subscription catalogue or music downloads are included.
+- The APK is version 3.0, code 4, package `my.pulse.live`. Its signing certificate matched the 2.0 download byte for byte. Install over 1.1 or 2.0. The iOS edition remains a Home Screen web app.
+
+## Verification
+
+Automated checks passed on source, standalone HTML and the packaged Android payload. They cover location filters, channel switching, loading and buffering, bookmarks, playlists, watch history, resume points and Home customisation. The APK passed v2 signature and digest checks plus manifest, alignment, resource and DEX structure checks.
+
+Browser checks used 338 and 390 CSS pixel widths and a desktop layout. A local stereo test verified transition to video, track advance, mini-player navigation and video resume. Test fixtures are excluded from the distribution. No physical phone, tablet or TV was used. The directory counts describe listings. No claim is made that every broadcast is online, playable on your network or available in your country.
+
 
 ## Playback check
 
-On 23 December 2026, 13 of 29 sampled directory links showed advancing video in the release browser. Each sample was short and muted. The app includes these 13 URLs under Picks and tests your device separately when you request it.
+On 23 December 2026, 13 of 29 sampled directory links showed advancing video in the version 2.0 browser check. Each sample was short and muted. The app includes these 13 URLs under Picks and tests your device separately when you request it.
 
 | Group | Channels that started in the browser |
 | --- | --- |
@@ -21,7 +30,3 @@ On 23 December 2026, 13 of 29 sampled directory links showed advancing video in 
 | Sports | ACC Digital Network, beIN SPORTS XTRA, FIFA+, FIFA+ Women |
 
 These checks cover startup only. They cannot confirm long sessions, audio, exact programme identity or availability in every country. The other links remain searchable. Refresh can change Picks when a tested link disappears or changes.
-
-## Verification
-
-The browser review covered the launch layout, Home, Settings, channel filters, real playback checks and the local test clip. Phone-width previews used 390 and 340 CSS pixels. Automated checks covered app logic in the original scripts, the standalone HTML and the APK payload, plus APK v2 signing, manifest, resources and bytecode structure. No physical iPhone, iPad, Android or Android TV device was used to test this release.

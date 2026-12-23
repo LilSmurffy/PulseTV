@@ -17,7 +17,7 @@ class DOMParser{
   return {documentElement:{localName:root.name},querySelector:()=>null,querySelectorAll:()=>tags('channel'),getElementsByTagName:tags}
  }
 }
-const sandbox={document,assert,console,URL,TextDecoder,DOMParser,AbortController,location:{href:'file:///android_asset/index.html'},scrollTo(){},setInterval(){},setTimeout(){},clearTimeout(){},localStorage:{getItem:k=>storage.get(k),setItem:(k,x)=>storage.set(k,x)}};
+const sandbox={document,Blob,assert,console,URL,TextDecoder,DOMParser,AbortController,location:{href:'file:///android_asset/index.html'},scrollTo(){},setInterval(){},setTimeout(){},clearTimeout(){},localStorage:{getItem:k=>storage.get(k),setItem:(k,x)=>storage.set(k,x)}};
 sandbox.self=sandbox.window=sandbox;
 sandbox.navigator={userAgent:'Pulse TV test'};
 sandbox.TextEncoder=TextEncoder;
@@ -26,10 +26,10 @@ const run=src=>vm.runInContext(src,scope,{timeout:15000});
 if(process.argv[2]){
  const html=fs.readFileSync(process.argv[2],"utf8");
  const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
- assert.equal(scripts.length,11);
+ assert.equal(scripts.length,14);
  assert.equal(scripts[1][1],fs.readFileSync(path.join(__dirname,'assets/hls.min.js'),'utf8'));
  for(const s of scripts)run(s[1]);
-}else for(const f of ['hls.min','icons','data','stations','directory','guide','browse','availability','studio','app'])run(fs.readFileSync(path.join(__dirname,'assets',f+'.js'),'utf8'));
+}else for(const f of ['hls.min','icons','data','stations','directory','guide','browse','availability','studio','media-data','collection','listening','app'])run(fs.readFileSync(path.join(__dirname,'assets',f+'.js'),'utf8'));
 run(String.raw`
 assert.equal(Hls.version,'1.6.13');assert.equal(Hls.isSupported(),false);
 assert.equal(stations.length,25);
@@ -151,6 +151,67 @@ press('chip','All');
 console.log('PASS: theme and preference persistence, verified-only results, failed and expired checks, new channels, motion detection.');
 console.log('PASS: 8,349 streams, 30 categories, search, filters, favourites, Malaysian time, M3U, XMLTV, reminders, mini-player, filtered channel changes, in-app fallback and removal.');
 `);
+
+
+// 3.0 personal library and tuner tests. All playback is simulated.
+run(String.raw`
+assert.ok(tunes.length===1046);assert.equal(new Set(tunes.map(c=>c.code)).size,121);
+assert.ok(tunes.every(c=>regionIndex.has(c.code)&&safeUrl(c.url)&&byId(c.id)===c));
+assert.equal(new Set(tunes.map(c=>c.id)).size,tunes.length);
+assert.equal(storefront.filter(c=>c.group==='Movies').length,94);
+assert.equal(storefront.filter(c=>c.group==='TV Shows').length,100);
+assert.ok(storefront.every(c=>c.page.startsWith('https://itunes.apple.com/')&&c.picture.startsWith('https://is')&&!c.url));
+assert.equal(screenSet('Movies').length,441);
+assert.equal(screenSet('TV Shows').length,401);
+press('nav','Radio');assert.equal(selectionAudio.length,tunes.length);
+press('place','region|Europe');assert.ok(selectionAudio.length&&selectionAudio.every(c=>regionIndex.get(c.code)==='Europe'));
+press('place','code|GB');assert.ok(selectionAudio.length&&selectionAudio.every(c=>c.code==='GB'));
+press('localRadio');assert.equal(selectionAudio.length,5);
+press('place','area|Selangor');assert.equal(selectionAudio[0].name,'BFM 89.9');assert.equal(selectionAudio.length,1);
+press('clearRadio');assert.equal(fm.code,'');assert.equal(fm.area,'');
+$('#fmSearch').oninput({target:{value:'BFM Selangor'}});assert.equal(selectionAudio.length,1);
+const fmSample=selectionAudio[0];press('fav',fmSample.id);press('clearRadio');press('fmType','Saved');
+assert.equal(selectionAudio.length,1);press('fmType','All');press('localRadio');
+press('tune',fmSample.id);assert.equal(queue.length,5);assert.equal(playing,fmSample);
+assert.match(player.innerHTML,/Tuning in/);assert.match(player.innerHTML,/soundDeck/);assert.match(player.innerHTML,/Play queue/);
+video.onplaying();assert.equal($('#status').hidden,true);
+video.onwaiting();assert.match($('#status').innerHTML,/Buffering/);assert.equal($('#status').hidden,false);
+video.onplaying();press('mini');press('zap','1');assert.notEqual(playing.id,fmSample.id);assert.equal(player.className,'mini');
+press('queue');assert.match(modal.innerHTML,/Play queue/);press('close');press('stop');
+press('fav',fmSample.id);press('clearRadio');
+press('nav','Movies');assert.equal(selectionScreen.length,441);
+const movie=storefront[0];press('titleInfo',movie.id);assert.match(modal.innerHTML,/Apple TV/);press('bookmark',movie.id);press('close');
+press('screenType','Watchlist');assert.ok($('#screenBody').innerHTML.includes(movie.name));
+press('nav','My list');press('list','Watchlist');assert.ok(main.innerHTML.includes(movie.name));
+press('bookmark',movie.id);press('close');
+prefs.posterArt=false;assert.doesNotMatch(storeCard(movie),/<img/);prefs.posterArt=true;
+press('nav','TV Shows');press('screenType','Live channels');assert.equal(selectionScreen.length,401);
+const showPick=selectionScreen[0];press('play',showPick.id);assert.equal(queue.length,401);
+assert.match(player.innerHTML,/tuneBadge/);press('stop');
+press('nav','Music');
+const fileA=fileInfo(Object.assign(new Blob(['a'],{type:'audio/mp4'}),{name:'Jia - First.m4a',lastModified:1}),'Music');
+const fileB=fileInfo(Object.assign(new Blob(['b'],{type:'audio/mp4'}),{name:'Jia - Second.m4a',lastModified:1}),'Music');
+assert.equal(fileA.name,'First');assert.equal(fileA.artist,'Jia');
+assert.equal(fileInfo({name:'bad.html',type:'text/html',size:2},'Music'),undefined);
+attachFile(fileA);attachFile(fileB);attachFile(fileB);musicPage();assert.equal(selectionAudio.length,2);
+press('newMix',fileA.id);$('#mixName').value='Test <mix>';press('saveMix','|'+fileA.id);
+const mix=collections[0];press('member',mix.id+'|'+fileB.id);press('musicView',mix.id);
+assert.equal(selectionAudio.length,2);assert.match(main.innerHTML,/Test &lt;mix&gt;/);
+press('moveTrack','-1|'+fileB.id);assert.equal(selectionAudio[0].id,fileB.id);
+press('playMix');assert.ok(video.src.startsWith('blob:'));assert.equal(playing.id,fileB.id);
+press('repeat');assert.ok(video.loop);press('repeat');assert.ok(!video.loop);video.onended();assert.equal(playing.id,fileA.id);
+press('stop');assert.equal(objectUrl,'');press('confirmMix',mix.id);assert.equal(collections.length,0);
+const vid=fileInfo(Object.assign(new Blob(['v'],{type:'video/mp4'}),{name:'Episode 2.mp4',lastModified:3}),'TV Shows');
+attachFile(vid);press('nav','TV Shows');press('screenType','My videos');
+press('play',vid.id);video.duration=100;video.currentTime=51;press('stop');assert.equal(positions[vid.id].current,51);
+press('play',vid.id);video.currentTime=0;video.onloadedmetadata();assert.equal(video.currentTime,51);
+video.currentTime=100;video.onended();press('stop');assert.ok(!positions[vid.id]);
+press('nav','Home');press('organise');press('moveShelf','1|quick');assert.equal(get('shelves',[])[1],'quick');
+press('hideShelf','quick');assert.doesNotMatch(main.innerHTML,/Quick tune/);press('defaultShelves');press('close');assert.match(main.innerHTML,/Quick tune/);
+navigate('Live TV');
+console.log('PASS: station identity, area search, saved stations, tuning and errors, audio queue, movies and TV, watchlist, file validation, playlists, resume, Home order.');
+`);
+
 
 // Test the actual refresh path with an in-memory playlist and an unavailable cache.
 run(String.raw`

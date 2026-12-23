@@ -45,12 +45,12 @@ def manifest():
     def end(name):node(259,u4(nil,idx(name)))
     def tag(key,**kw):start(key,**kw);end(key)
     node(256,u4(android,ns))
-    start('manifest',package=pkg,versionCode=3,versionName='2.0')
+    start('manifest',package=pkg,versionCode=4,versionName='3.0')
     tag('uses-sdk',minSdkVersion=26,targetSdkVersion=34)
     tag('uses-permission',name='android.permission.INTERNET')
     tag('uses-feature',name='android.hardware.touchscreen',required=False)
     tag('uses-feature',name='android.software.leanback',required=False)
-    start('application',label='Pulse TV 2.0',theme=0x0103022e,hardwareAccelerated=True,allowBackup=False,
+    start('application',label='Pulse TV 3.0',theme=0x0103022e,hardwareAccelerated=True,allowBackup=False,
           usesCleartextTraffic=False,icon=0x7f010000,banner=0x7f010001)
     start('activity',name=pkg+'.Home',exported=True,configChanges=0x4b0)
     start('intent-filter')

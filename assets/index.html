@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080e13">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob: https:; connect-src https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.mzstatic.com; font-src 'self' data:; media-src 'self' data: blob: https:; connect-src https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Pulse TV">
@@ -24,6 +24,7 @@ try{
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="live.css">
 <link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="media.css">
 </head>
 <body>
 <div id="boot" role="status" aria-live="polite">
@@ -31,7 +32,7 @@ try{
   <div class="bootMark"><svg aria-hidden="true" viewBox="10 11 82 74" stroke="currentColor" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 39v18m15-31v44m16-53 34 23q11 8 0 16L47 79"/><path d="M47 39v18l13-9z" stroke-width="5" fill="currentColor"/></svg></div>
   <div class="bootName">Pulse<span>TV</span></div>
   <div class="track"><i></i></div>
-  <span id="bootText">Preparing your channels</span>
+  <span id="bootText">Preparing your library</span>
   <button id="bootRetry" type="button" onclick="location.reload()">Reload Pulse TV</button>
  </div>
 </div>
@@ -39,6 +40,7 @@ try{
 <header id="head"></header>
 <main id="main"></main>
 <nav id="bottom" aria-label="Main"></nav>
+<input type="file" multiple id="picker" hidden>
 <div id="player" hidden></div>
 <dialog id="modal"></dialog>
 <output id="notice" role="status"></output>
@@ -51,6 +53,9 @@ try{
 <script src="browse.js"></script>
 <script src="availability.js"></script>
 <script src="studio.js"></script>
+<script src="media-data.js"></script>
+<script src="collection.js"></script>
+<script src="listening.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

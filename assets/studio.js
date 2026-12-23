@@ -31,6 +31,12 @@ function settings(){
   <section class="config appearance"><h2>Theme</h2><div class="themes">${themeCards()}</div>
    ${switchRow('reduceMotion','Reduce motion','Turn off transitions and hover effects.')}
   </section>
+  <section class="config"><h2>Library</h2>
+   ${pref('organise','','SlidersHorizontal','Organise Home','Reorder or hide rows of channels, films and radio.')}
+   ${switchRow('posterArt','Show cover art','Load title artwork from Apple when you browse.')}
+   ${pref('nav','My list','Heart','My list','Favourites, bookmarks, imports and recent plays.')}
+   ${pref('nav','TV guide','CalendarDays','TV guide','Programme times and reminders.')}
+  </section>
   <section class="config"><h2>Channel availability</h2>
    ${switchRow('availableOnly','Available only','Show only streams that played here in the last 30 minutes on Home and Live TV.')}
    ${switchRow('hideFailed','Hide failed streams','Hide unsuccessful streams for 30 minutes.')}
@@ -44,14 +50,15 @@ function settings(){
    ${pref('import','','ListPlus','Add a source','Import a playlist, direct stream or XMLTV guide.')}
   </section>
   <section class="config"><h2>Profile &amp; history</h2>
+   ${pref('profile','','Settings','Profile','Account name and player controls.')}
    ${pref('rename','','Settings','Display name',prefs.name)}
-   ${switchRow('history','Viewing history','Keep the last 30 channels on this device.')}
-   ${pref('clear','History','Trash2','Clear history','Forget previously opened channels.')}
+   ${switchRow('history','Viewing history','Keep recent plays and video positions on this device.')}
+   ${pref('clear','History','Trash2','Clear history','Forget recent plays and video positions.')}
   </section>
   <section class="config"><h2>About Pulse TV</h2>
    ${pref('usage','','Info','How Pulse works','Playback, controls, privacy and sources.')}
    ${android?'':pref('iosHelp','','Smartphone','Add to iPhone or iPad','Install the web app from Safari.')}
-   <small class="buildLabel">Pulse TV 2.0 · ${android?'Android':'Web'} · Malaysia time</small>
+   <small class="buildLabel">Pulse TV 3.0 · ${android?'Android':'Web'} · Malaysia time</small>
   </section></div>`;
 }
 function savedSettings(focus){
@@ -65,7 +72,7 @@ function activeFeatures(){
  const shortlist=picks().filter(visibleChannel);
  const live=featured.map(([tvg,pic])=>[shortlist.find(c=>c.tvg===tvg)?.id,pic]).filter(([id])=>id);
  if(live.length)return live;
- const available=[...new Set([...shortlist,...channels.filter(verified)])];
+ const available=[...new Set([...shortlist,...channels.filter(c=>!isAudio(c)&&verified(c))])];
  return available.slice(0,4).map(c=>[c.id,c.group==='Sports'?'football':c.group==='News'?'city':'sarawak'])
 }
 function hero(){
@@ -99,23 +106,14 @@ function rail(heading,list,action='nav',val='Live TV',label='View all'){
  return shown.length?`<section class="section"><div class="railhead"><h2>${heading}</h2>${button(action,val,label,'link')}</div><div class="rail">${shown.map(station).join('')}</div></section>`:''
 }
 function quick(){
- const list=[...fromIds(fav),...custom,...picks()];
- if(prefs.availableOnly)list.push(...channels.filter(verified));
+ const list=[...fromIds(fav),...custom,...picks()].filter(c=>!isAudio(c)&&!c.media);
+ if(prefs.availableOnly)list.push(...channels.filter(c=>!isAudio(c)&&verified(c)));
  return [...new Set(list)].filter(visibleChannel)
 }
 function home(){
- const checked=channels.filter(verified);
  main.innerHTML=`<section class="hero" id="hero" aria-label="Featured channels" aria-live="polite"></section>
- ${rail('Quick tune',quick(),'filter',prefs.availableOnly?'All':'Picks',prefs.availableOnly?'All playable':'View picks')}
- ${prefs.availableOnly?(checked.length?`<div class="section row spread panelStatus">${ic('CircleCheck')}<span class="grow">Available only</span>${button('allAgain','','Show all','link')}</div>`:''):rail('Played on this device',checked,'only','','Available only')}
- ${rail('Recently opened',fromIds(recent),'recent','','History')}
- <section class="section"><div class="railhead"><h2>Browse by category</h2>${button('categories','','All categories','link')}</div>
- <div class="genres">${groups.map(([name,pic])=>button('filter',name,art(pic)+'<span>'+name+'</span>','category')).join('')}</div></section>
- ${browseDirectory()}
- ${rail('Malaysia',channels.filter(c=>c.code==='MY'&&c.group!=='Radio'),'filter','Malaysia','Local channels')}
- ${prefs.availableOnly?'':rail('Explore more',channels.filter(c=>c.url&&c.group!=='Radio'&&!c.note&&!pickFor(c)),'filter','In-app')}
- ${rail('Live radio',stations.filter(c=>c.group==='Radio'),'filter','Radio')}
- <div class="section hint row wrap">${button('checkList','',ic('Signal')+'Check channels','link')}<span class="spacer"></span>${button('import','',ic('ListPlus')+'Add a playlist','link')}</div>`;
+ ${homeSections()}
+ <div class="section hint row wrap">${button('organise','',ic('SlidersHorizontal')+'Organise Home','link')}${button('checkList','',ic('Signal')+'Check channels','link')}<span class="spacer"></span>${button('import','',ic('ListPlus')+'Add a playlist','link')}</div>`;
  hero();let x0,y0;const h=$('#hero');
  h.ontouchstart=ev=>{x0=ev.touches[0].clientX;y0=ev.touches[0].clientY};
  h.ontouchend=ev=>{const dx=ev.changedTouches[0].clientX-x0;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(ev.changedTouches[0].clientY-y0))changeSlide(slide+(dx<0?1:-1))};
@@ -127,9 +125,6 @@ function changeSlide(i){
 }
 
 
-function connecting(c,caption){
- return `<span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><strong>${e(c.name)}</strong><small>${e(caption)}…</small>`
-}
 function finishLaunch(){
  const boot=$('#boot');
  if(!boot||typeof requestAnimationFrame!=='function')return;

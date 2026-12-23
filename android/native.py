@@ -34,6 +34,8 @@ CharSequence='Ljava/lang/CharSequence;'
 Back='Lmy/pulse/live/Back;'
 backHost=(Back,'host',Provider)
 backLabel=(PageClient,'bar',Back)
+Progress='Landroid/widget/ProgressBar;'
+pageProgress=(PageClient,'progress',Progress)
 pageView=(Provider,'site',Web)
 pageRoot=(Provider,'root',Linear)
 pageHost=(FullChrome,'host',Provider)
@@ -81,7 +83,10 @@ method(Main,'onActivityResult','V',['I','I',Intent],7,[
 method(Picker,'onShowFileChooser','Z',[Web,Callback,Chooser],8,[
     get(0,4,host_picker),
     put(6,0,callback),virtual(Chooser,'createIntent',Intent,[],7),obj(1),
-    string(2,'Choose playlist or guide'),
+    virtual(Chooser,'getMode','I',[],7),val(2),zero(2,'pickone'),
+    string(2,'android.intent.extra.ALLOW_MULTIPLE'),const(3,1),
+    virtual(Intent,'putExtra',Intent,[String,'Z'],1,2,3),
+    label('pickone'),string(2,'Choose media, playlist or guide'),
     static(Intent,'createChooser',Intent,[Intent,'Ljava/lang/CharSequence;'],1,2),obj(1),
     const(2,1),virtual(Activity,'startActivityForResult','V',[Intent,'I'],0,1,2),ret(2)
 ])
@@ -149,8 +154,10 @@ method(Provider,'onCreate','V',[Bundle],9,[
     virtual(Text,'setAllCaps','V',['Z'],6,3),virtual(Text,'setSingleLine','V',['Z'],6,2),
     string(1,'<  Back to Pulse TV'),virtual(Text,'setText','V',[CharSequence],6,1),
     const(1,-1),const(4,-2),virtual(Group,'addView','V',[View,'I','I'],5,6,1,4),
-    virtual(Group,'addView','V',[View,'I','I'],5,0,1,1),
     new(4,PageClient),direct(PageClient,'<init>','V',[],4),put(6,4,backLabel),
+    new(3,Progress),direct(Progress,'<init>','V',[Context],3,7),put(3,4,pageProgress),
+    const(2,-2),virtual(Group,'addView','V',[View,'I','I'],5,3,1,2),
+    virtual(Group,'addView','V',[View,'I','I'],5,0,1,1),
     virtual(Web,'setWebViewClient','V',[Client],0,4),
     new(4,FullChrome),direct(FullChrome,'<init>','V',[],4),put(7,4,pageHost),put(4,7,pageChrome),
     virtual(Web,'setWebChromeClient','V',[Chrome],0,4),
@@ -165,11 +172,15 @@ method(Provider,'onDestroy','V',[],3,[
     virtual(Web,'destroy','V',[],1),sup(Activity,'onDestroy','V',[],2),ret()
 ])
 method(PageClient,'onPageStarted','V',[Web,String,'Landroid/graphics/Bitmap;'],7,[
+    get(0,3,pageProgress),const(1,0),virtual(View,'setVisibility','V',['I'],0,1),
     get(0,3,backLabel),string(1,'<  Back to Pulse TV'),
     static(Uri,'parse',Uri,[String],5),obj(2),virtual(Uri,'getHost',String,[],2),obj(2),
     zero(2,'update'),string(1,'<  Back to Pulse TV    |    '),
     virtual(String,'concat',String,[String],1,2),obj(1),
     label('update'),virtual(Text,'setText','V',[CharSequence],0,1),ret()
+])
+method(PageClient,'onPageFinished','V',[Web,String],5,[
+    get(0,2,pageProgress),const(1,8),virtual(View,'setVisibility','V',['I'],0,1),ret()
 ])
 method(PageClient,'shouldOverrideUrlLoading','Z',[Web,String],5,[
     string(0,'https://'),virtual(String,'startsWith','Z',[String],4,0),val(1),

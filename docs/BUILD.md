@@ -16,15 +16,17 @@
 | `assets/studio.js`, `assets/studio.css` | Settings, themes, launch screen, channel artwork and responsive controls |
 | `web.py`, `assets/manifest.webmanifest`, `assets/worker.js` | Static Home Screen edition, icon metadata and first-party shell caching |
 | `assets/guide.js` | Import forms, file and network limits, listings, reminders and channel removal |
+| `assets/collection.js`, `assets/listening.js`, `assets/media.css` | Radio, video and music libraries, loading transitions, play queue and Home layout |
+| `media.py`, `assets/media-data.js` | Filtered Radio Browser and Apple listing metadata |
 | `assets/stereo.mp4` | Local ten-second video with alternating audio channels |
 | `browser.py` | Embeds the scripts, CSS, fonts, artwork and sample video in a portable HTML file |
 | `android/native.py` | Local interface, file chooser, internal video player and isolated broadcaster viewer with fullscreen controls |
 | `android/dex.py`, `android/resources.py` | Small DEX emitter, binary Android manifest and icon resources |
 | `android/package.py`, `android/check.py` | APK packaging, signing and structural checks |
 | `test.cjs` | Offline logic tests using a simulated DOM and media player |
-| `downloads/` | The distributed 2.0 files and their SHA-256 checksums |
+| `downloads/` | The distributed 3.0 files and their SHA-256 checksums |
 
-The Android package ID is `my.pulse.live`. Version 2.0 has version code 3, minimum API 26 and target API 34. The build scripts generate a small Android wrapper directly. This project has no Gradle or Android Studio setup.
+The Android package ID is `my.pulse.live`. Version 3.0 has version code 4, minimum API 26 and target API 34. The build scripts generate a small Android wrapper directly. This project has no Gradle or Android Studio setup.
 
 ## Build locally
 
@@ -55,7 +57,7 @@ On an iPhone, open the hosted address in Safari and follow [the Home Screen step
 
 ## Signing and updates
 
-Version 1.0 used a one-time signing key. Versions 1.1 and 2.0 share a separate package ID and the same signing certificate, so 2.0 can update 1.1. They coexist with 1.0. The signing key for the supplied build is outside the repository. **A build signed with a different key cannot update this APK in place.** Preserve your playlist URLs and guide files before replacing it. Removing an installed app can erase its local settings.
+Version 1.0 used a one-time signing key. Versions 1.1, 2.0 and 3.0 share a package ID and signing certificate. They coexist with 1.0. The signing key for the supplied build is outside the repository. **A build signed with a different key cannot update this APK in place.** Preserve your playlist URLs and guide files before replacing it. Removing an installed app can erase its local settings.
 
 For your own update series, set `PULSE_KEY` to the path of your own unencrypted RSA PEM private key **outside the repository** before packaging. Restrict access to the key, keep a secure backup, and never add the key to Git, release assets, logs or chat. The default build creates a fresh key in memory if the variable is absent. Keep the same key and signing certificate for future versions. Increase `versionCode` and update `versionName` in `android/resources.py` for each release. See [Android app signing](https://developer.android.com/studio/publish/app-signing).
 
@@ -120,3 +122,9 @@ Review the generated `assets/stations.js` and counts, update the tests and docum
 ## Change the starter catalogue
 
 Edit `assets/data.js`. Each station has a stable ID, display name, category, provider, language, guide ID, provider page and optional direct HTTPS URL. Preserve existing IDs to keep favourites attached. If a station is removed, also check the featured list, logo rules, catalogue table and tests. To change the starting profile for a new installation, edit `prefs` in `assets/app.js`. Build the HTML again before making the APK.
+
+## Rebuild radio and title metadata
+
+Run `python3 media.py` to download JSON metadata from Radio Browser and Apple. The existing snapshot is sufficient for a normal build. The generator fetches no stream content. It limits the directory to HTTPS listings, removes duplicate URLs, filters tags for spoken formats, and omits signed query strings. Review changes to country codes, topics, artwork hosts and counts in the output before release. Update the region map in collection.js if a new country appears. Recheck the associated test fixtures, user guides and release notes.
+
+File media uses IndexedDB and object URLs. The tests use simulated players and local test blobs. Browser QA should also include a real file chosen from the device, local storage after a restart, the mini-player, playlist order, reduced motion and checking that stale playback events cannot interrupt a new selection.

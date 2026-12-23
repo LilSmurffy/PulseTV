@@ -7,7 +7,7 @@
   "display": "standalone",
   "background_color": "#080e13",
   "theme_color": "#080e13",
-  "description": "Live channels, favourites and a personal TV guide.",
+  "description": "Live TV, radio, movies, TV shows and your own music library.",
   "icons": [
     {"src": "./app-icon.png", "type": "image/png", "sizes": "256x256"},
     {"src": "./icon.svg", "type": "image/svg+xml", "sizes": "any"}

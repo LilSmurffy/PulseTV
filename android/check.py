@@ -86,7 +86,7 @@ with zipfile.ZipFile(apk) as z:
                 assert bool(props['exported'])==props['name'].endswith('.Home')
             if tag=='uses-permission':perms.append(props['name'])
             if tag=='uses-sdk':assert props=={'minSdkVersion':26,'targetSdkVersion':34}
-            if tag=='manifest':assert props['package']=='my.pulse.live' and props['versionCode']==3 and props['versionName']=='2.0'
+            if tag=='manifest':assert props['package']=='my.pulse.live' and props['versionCode']==4 and props['versionName']=='3.0'
         if k==259:assert stack.pop()==pool[ui(b,20)]
     assert not stack and perms==['android.permission.INTERNET']
     assert activities==['my.pulse.live.Home','my.pulse.live.Player','my.pulse.live.Provider']
@@ -148,14 +148,15 @@ with zipfile.ZipFile(apk) as z:
                     else:raise ValueError(op)
                 assert targets<=starts and i==units
                 count+=1
-    assert len(defs)==8 and count==22
+    assert len(defs)==8 and count==23
     assert b'file:///android_asset/index.html' in d and b'Back to Pulse TV' in d and b'pulsetv://play?' in d
     assert b'android.intent.action.VIEW' not in d and b'addJavascriptInterface' not in d
+    assert b'android.intent.extra.ALLOW_MULTIPLE' in d and b'onPageFinished' in d
     assert b'Lmy/pulse/live/Provider;' in d and b'onShowCustomView' in d
     print('Manifest, resources, ZIP, and DEX checks pass.',count,'methods.')
     page=z.read('assets/index.html')
     assert b'video/mp4;base64,' in page and b'<script src=' not in page
-    assert page.count(b'<script>')==11
+    assert page.count(b'<script>')==14
     if Path('PulseTV.html').exists():
         browser=Path('PulseTV.html').read_bytes()
         assert browser[browser.index(b'<title>'):]==page[page.index(b'<title>'):]

@@ -5,8 +5,8 @@ def resource(file,kind):
     return 'data:'+kind+';base64,'+base64.b64encode((root/file).read_bytes()).decode()
 page=(root/'index.html').read_text(encoding='utf-8')
 page=page.replace('href="icon.svg"','href="'+resource('icon.svg','image/svg+xml')+'"')
-style='\n'.join((root/file).read_text(encoding='utf-8') for file in ['app.css','live.css','studio.css'])
-for hosted in ('<link rel="stylesheet" href="studio.css">','<link rel="manifest" href="manifest.webmanifest">','<link rel="apple-touch-icon" href="app-icon.png">'):
+style='\n'.join((root/file).read_text(encoding='utf-8') for file in ['app.css','live.css','studio.css','media.css'])
+for hosted in ('<link rel="stylesheet" href="media.css">','<link rel="stylesheet" href="studio.css">','<link rel="manifest" href="manifest.webmanifest">','<link rel="apple-touch-icon" href="app-icon.png">'):
     page=page.replace(hosted,'')
 page=page.replace('<link rel="stylesheet" href="live.css">','')
 for file in root.iterdir():

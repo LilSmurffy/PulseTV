@@ -22,3 +22,9 @@ A public listing does not guarantee access or grant redistribution rights. Provi
 - [DM Sans licence](../assets/DM-Sans-LICENSE.txt)
 - [Lucide licence](../assets/Lucide-LICENSE.txt)
 - The app uses generated genre illustrations including the rhinoceros hornbill banner, custom channel labels and an original stereo test clip. Channel names and marks belong to their respective owners.
+
+## Radio and entertainment
+
+- [Radio Browser](https://api.radio-browser.info/) provides the community station metadata. This release has 1,042 selected HTTPS links plus the four existing RTM presets. Station tags are approximate. Pulse does not relay the broadcasts.
+- The [Malaysia movies](https://itunes.apple.com/my/rss/topmovies/limit=100/json) and [US TV seasons](https://itunes.apple.com/us/rss/toptvseasons/limit=100/json) feeds supply Apple storefront listings. Artwork is requested from Apple's image hosts while browsing and can be disabled. Ownership stays with the respective rights holders. No films, episodes, trailers or songs are bundled.
+- The four section illustrations were made for Pulse. The project uses original navigation and player code. Radio Garden, Spotify, Flix37 and Prism are design references. Pulse does not depend on their code, accounts or stream mirrors.

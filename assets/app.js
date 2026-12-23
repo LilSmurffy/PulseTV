@@ -12,11 +12,11 @@ const brand=`<svg aria-hidden="true" viewBox="10 11 82 74" stroke="currentColor"
 function get(k,f){try{return JSON.parse(localStorage.getItem('ptv.'+k))??f}catch{return f}}
 function set(k,x){try{localStorage.setItem('ptv.'+k,JSON.stringify(x));return true}catch{return false}}
 let fav=get('fav',[]),recent=get('recent',[]),custom=get('custom',[]),prefs=get('prefs',{name:'Pulse Viewer',native:false,history:true}),epg=get('guide',{}),reminders=get('reminders',[]);
-prefs={theme:'lagoon',availableOnly:false,hideFailed:true,reduceMotion:false,startMuted:false,...prefs};
-restoreReports();
+prefs={posterArt:true,theme:'lagoon',availableOnly:false,hideFailed:true,reduceMotion:false,startMuted:false,...prefs};
+restoreReports();initMedia();
 let channels,lookup,tab='Home',slide=0,filter='All',query='',limit=60,guideLoading=false,guideError='',requested=false,noticeTimer,selectedList='Favourites',savedFocus,mode='url',abortFetch,kind;
 function rebuild(){channels=[...custom,...stations,...prepareDirectory()];lookup=new Map(channels.map(c=>[c.id,c]))}rebuild();
-const byId=id=>lookup.get(id), fromIds=a=>a.map(byId).filter(Boolean), isFav=id=>fav.includes(id);
+const byId=id=>lookup.get(id)||extras.get(id), fromIds=a=>a.map(byId).filter(Boolean), isFav=id=>fav.includes(id);
 const art=s=>`<div class="art ${s}"><div></div></div>`;
 const heart=(id,cls='icon')=>button('fav',id,ic('Heart',isFav(id)?'filled':''),cls+(isFav(id)?' saved':''),(isFav(id)?'Remove ':'Save ')+byId(id).name+(isFav(id)?' from':' to')+' favourites');
 function toast(t){const o=$('#notice');o.textContent=t;o.classList.add('on');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>o.classList.remove('on'),2900)}
@@ -29,20 +29,20 @@ function logo(c){
 function updateTime(){if($('#time'))$('#time').textContent=tm(Date.now())}
 function head(){
  applyLook();
- const nav=[['Home','House'],['Live TV','Tv'],['TV guide','CalendarDays'],['My list','Heart']].map(([t,n])=>button('nav',t,ic(n)+t,'nav '+(tab===t?'selected':''))).join('');
+ const nav=navigation();
  const initials=prefs.name.trim().split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,2);
- $('#head').innerHTML=`<div class="bar">${button('nav','Home',brand,'brand','Pulse TV home')}<nav aria-label="Main">${nav}</nav><div class="tools"><time id="time" title="Malaysia time"></time><span class="divide"></span>${ib('search','','Search','Search channels')}${ib('settings','','Settings','Settings',tab==='Settings'?'settingsIcon active':'settingsIcon')}${button('profile','',e(initials),'avatar','Profile')}</div></div>`;
- $('#bottom').innerHTML=nav;updateTime()
+ $('#head').innerHTML=`<div class="bar">${button('nav','Home',brand,'brand','Pulse TV home')}<nav aria-label="Main">${nav}</nav><div class="tools"><time id="time" title="Malaysia time"></time><span class="divide"></span>${ib('search','','Search','Search channels')}${ib('nav','My list','Heart','My list','smallOnly')}${ib('nav','TV guide','CalendarDays','TV guide','guideIcon')}${ib('settings','','Settings','Settings',tab==='Settings'?'settingsIcon active':'settingsIcon')}${button('profile','',e(initials),'avatar','Profile')}</div></div>`;
+ $('#bottom').innerHTML=navigation(true);updateTime()
 }
 function navigate(t,f='All',find=false){
- stopChecks();checkSummary='';closeDialog();tab=t;countryFilter='';sortMode='default';genreFilter=groups.some(([g])=>g===f)?f:'';filter=genreFilter?'All':f;query='';limit=60;render();scrollTo(0,0);if(find)$('#query').focus();
+ stopChecks();checkSummary='';closeDialog();if(movieTab(t)&&tab!==t)Object.assign(cinema,{kind:'Explore',genre:'All',q:'',limit:36});tab=t;countryFilter='';sortMode='default';genreFilter=groups.some(([g])=>g===f)?f:'';filter=genreFilter?'All':f;query='';limit=60;render();animatePage();scrollTo(0,0);if(find)$('#query').focus();
 }
-function render(){head();if(tab==='Home')home();else if(tab==='Live TV')library();else if(tab==='TV guide')guide();else if(tab==='Settings')settings();else myList()}
+function render(){head();if(tab==='Home')home();else if(tab==='Live TV')library();else if(tab==='TV guide')guide();else if(tab==='Settings')settings();else if(tab==='My list')myList();else redrawMedia()}
 function record(id){if(!prefs.history||!byId(id))return;recent=[id,...recent.filter(i=>i!==id)].slice(0,30);set('recent',recent)}
 function toggle(id){
  fav=isFav(id)?fav.filter(i=>i!==id):[id,...fav];set('fav',fav);
  if(tab==='My list'&&selectedList==='Favourites'&&!modal.open)myList();
- if(tab==='Home'&&$('.hero + .section .rail'))$('.hero + .section .rail').innerHTML=quick().slice(0,22).map(station).join('');
+ if(tab==='Home')home();else if(tab==='Radio')radioResults();else if(tab==='Music')musicResults();
  for(const b of $$('[data-a="fav"]'))if(b.dataset.v===id){
  const k=isFav(id); b.classList.toggle('saved',k);b.querySelector('svg').classList.toggle('filled',k);
  b.title=(k?'Remove ':'Save ')+byId(id).name+(k?' from':' to')+' favourites';b.setAttribute('aria-label',b.title);
@@ -50,6 +50,8 @@ function toggle(id){
  if(!modal.open)toast(isFav(id)?'Added to My list':'Removed from My list');
 }
 function channelRow(c,manage=false){
+ if(!manage&&isAudio(c))return tuneRow(c,true,'play');
+ if(!manage&&isVod(c))return videoRow(c);
  const p=current(c);
  return `<div class="item">${openLink(c,`<span class="mini-logo">${logo(c)}</span><span class="grow"><b class="cut">${e(c.name)}</b><small class="cut">${ic(c.url?'Play':providerIcon,c.url?'accent filled':'')} ${e(channelCaption(c,p))}</small>${showReport(c)}</span>`,'watch')}${manage?ib('delete',c.id,'Trash2','Remove '+c.name):heart(c.id)}</div>`;
 }
@@ -58,13 +60,16 @@ const chips=(opts,selected,a)=>`<div class="chips">${opts.map(f=>button(a,f,e(f)
 const add=()=>button('import','',ic('Plus')+'Add source','btn primary miniBtn');
 const empty=(n,t,d,btn)=>`<div class="empty">${ic(n)}<h3>${e(t)}</h3><p>${e(d)}</p>${btn||''}</div>`;
 function myList(){
- let html=title('My list','Saved on this device',add())+chips(['Favourites','History','Reminders','Imports'],selectedList,'list');
+ let html=title('My list','Saved on this device',add())+chips(['Favourites','Watchlist','History','Reminders','Imports'],selectedList,'list');
  const key=selectedList,list=key==='Favourites'?fromIds(fav):key==='History'?fromIds(recent):custom;
- if(key==='Reminders'){
+ if(key==='Watchlist'){
+  const saved=fromIds(watchlist);
+  html+=saved.length?'<div class="coverGrid movieGrid">'+saved.map(storeCard).join('')+'</div>':empty('Pin','No saved titles','Save a movie or TV show to find it here.',button('nav','Movies','Browse movies','btn primary'));
+ }else if(key==='Reminders'){
  const rows=reminders.filter(p=>byId(p.id)&&p.start>Date.now()).sort((a,b)=>a.start-b.start);
  html+=rows.length?`<p>Leave Pulse open for in-app reminders.</p><div class="proglist">${rows.map(p=>programme(p,p.id,true)).join('')}</div>`:empty('Bell','No reminders yet','Tap the bell beside an upcoming programme in the guide. Reminders appear while Pulse is open.',button('nav','TV guide','TV guide','btn'));
  }else if(list.length){
- if(key!=='Favourites')html+=`<div class="railhead"><p>${list.length} channels</p>${button('clear',key,ic('Trash2')+'Clear '+key.toLowerCase(),'text-btn')}</div>`;
+ if(key!=='Favourites')html+=`<div class="railhead"><p>${list.length} items</p>${button('clear',key,ic('Trash2')+'Clear '+key.toLowerCase(),'text-btn')}</div>`;
  html+=`<div class="grid">${list.slice(0,limit).map(c=>channelRow(c,key==='Imports')).join('')}</div>${list.length>limit?button('more','','Show more','btn more'):''}`;
  }else if(key==='Imports')html+=empty('ListPlus','Add a source','Bring an M3U playlist or direct stream link.',add());
  else html+=empty(key==='History'?'History':'Heart',key==='History'?'No recent channels':'Your favourites go here',key==='History'?(prefs.history?'Open a channel to see it here.':'History is off in your profile.'):'Select the heart next to a channel to keep it handy.',button('nav','Live TV','Browse live TV','btn primary'));
@@ -87,15 +92,16 @@ function profile(){
  pref('usage','','Info','How Pulse works','Playback, privacy, controls and sources'));
 }
 function usage(){
- show('Using Pulse TV',`<div class="stack"><h3>World TV</h3><p>Choose Live TV → IPTV-org for the built-in playlist. Combine country, category and search. Tap Refresh for the latest list. Previous and Next follow your selection in the Pulse player. Use Check channels to test up to eight public video feeds at a time. Available only keeps streams that played on this device in the last 30 minutes. Provider pages and the Android compatibility player cannot report playback.</p><h3>Watching</h3><p>${ic(providerIcon)} ${android?'opens the broadcaster’s page inside Pulse TV. Tap Back to Pulse TV at the top to return.':'opens the broadcaster’s website in a new tab.'} You may need to choose the channel or sign in there. ${ic('Play','accent filled')} plays a direct feed in Pulse. Availability depends on your region, connection and device.</p><p>Use HTTPS sources you have permission to watch. Encrypted services, custom headers and DASH are unsupported. If a host blocks requests, import the playlist file instead.</p><h3>Controls</h3><p>Swipe the featured banner or use its arrows. Use a remote’s directional pad and OK, or press / to search and Escape to go back. Browse while watching with the player’s minimise button.</p><h3>Privacy</h3><p>Your profile, playlists, favourites, reminders and guide stay in local storage. Avoid links containing private tokens on shared devices. Opening or testing channels and importing links contacts their providers. Recent playback checks are stored separately from history. The guide requests MYTV listings from weareblahs on GitHub Pages. Refresh contacts IPTV-org or its GitHub mirror. Pulse includes hls.js for compatible direct streams.</p><h3>Sources</h3><p>Channel pages from RTMKlik, Tonton and the individual providers. Public links from weareblahs/freeview and iptv-org. Availability can change. Channel names belong to their respective owners.</p><small>Pulse TV 2.0 · Community edition · DM Sans and Lucide</small>${button('settings','','Settings','btn')}</div>`)
+ show('Using Pulse TV',`<div class="stack"><h3>Your library</h3><p>Radio includes RTM and Radio Browser stations. Choose a region, country and local area, then tap a station. Movies and TV Shows include live channels, your own videos and Apple TV listings. Apple artwork can be turned off in Settings. Choose files in Music to create local playlists. Device storage can be cleared by your browser or system.</p><h3>World TV</h3><p>Choose Live TV → IPTV-org for the built-in playlist. Combine country, category and search. Tap Refresh for the latest list. Previous and Next follow your selection in the Pulse player. Use Check channels to test up to eight public video feeds at a time. Available only keeps streams that played on this device in the last 30 minutes. Provider pages and the Android compatibility player cannot report playback.</p><h3>Watching</h3><p>${ic(providerIcon)} ${android?'opens the broadcaster’s page inside Pulse TV. Tap Back to Pulse TV at the top to return.':'opens the broadcaster’s website in a new tab.'} You may need to choose the channel or sign in there. ${ic('Play','accent filled')} plays a direct feed in Pulse. Availability depends on your region, connection and device.</p><p>Use HTTPS sources you have permission to watch. Encrypted services, custom headers and DASH are unsupported. If a host blocks requests, import the playlist file instead.</p><h3>Controls</h3><p>Swipe the featured banner or use its arrows. Use a remote’s directional pad and OK, or press / to search and Escape to go back. Browse while watching with the player’s minimise button.</p><h3>Privacy</h3><p>Your profile, playlists, favourites, reminders and guide stay in local storage. Avoid links containing private tokens on shared devices. Opening or testing channels and importing links contacts their providers. Recent playback checks are stored separately from history. The guide requests MYTV listings from weareblahs on GitHub Pages. Refresh contacts IPTV-org or its GitHub mirror. Pulse includes hls.js for compatible direct streams.</p><h3>Sources</h3><p>Channel pages from RTMKlik, Tonton and the individual providers. Public links from weareblahs/freeview and iptv-org. Availability can change. Channel names belong to their respective owners.</p><small>Pulse TV 3.0 · Community edition · DM Sans and Lucide</small>${button('settings','','Settings','btn')}</div>`)
 }
 
 const stereo={id:'test',url:'stereo.mp4',name:'Stereo test',group:'Offline',source:'Pulse TV'};
 let playing,video,hls,stall,sleepTimer,sleepEnd=0,returnTo;
 function stop(){
-  if(!playing)return;clearTimeout(stall);clearTimeout(sleepTimer);sleepEnd=0;playing=null;
+  if(!playing)return;savePosition(playing,video);clearTimeout(stall);clearTimeout(sleepTimer);sleepEnd=0;playing=null;
   const old=hls;hls=null;old?.destroy();
-  if(video){const oldVideo=video;video=null;oldVideo.onerror=oldVideo.ontimeupdate=oldVideo.onwaiting=oldVideo.onplaying=oldVideo.onpause=oldVideo.oncanplay=null;oldVideo.pause();oldVideo.removeAttribute('src');oldVideo.load()}
+  if(video){const oldVideo=video;video=null;oldVideo.onloadedmetadata=oldVideo.onended=oldVideo.onerror=oldVideo.ontimeupdate=oldVideo.onwaiting=oldVideo.onplaying=oldVideo.onpause=oldVideo.oncanplay=null;oldVideo.pause();oldVideo.removeAttribute('src');oldVideo.load()}
+  if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=''}
   player.innerHTML='';player.hidden=true;player.className='';main.inert=false;$('#head').inert=false;$('#bottom').inert=false;
   if(returnTo?.isConnected)returnTo.focus({preventScroll:true});
 }
@@ -111,25 +117,47 @@ function nativePlayer(c){
  stop();location.href='pulsetv://play?url='+encodeURIComponent(c.url);
 }
 async function play(c,force=false){
- if(!c?.url)return;
+ if(!c?.url&&!c?.file)return;
+ const stayMini=!!playing&&force&&isAudio(c)&&player.classList.contains('mini');
+ const endAt=force?sleepEnd:0;
  stopChecks();closeDialog();if(!playing)returnTo=document.activeElement;stop();record(c.id);
- const demo=c===stereo,radio=c.group==='Radio';
+ if(endAt>Date.now()){sleepEnd=endAt;sleepTimer=setTimeout(()=>{closeDialog();stop();toast('Sleep timer ended')},endAt-Date.now())}
+ const demo=c===stereo,radio=isAudio(c),local=!!c.file;
+ const source=local?(objectUrl=URL.createObjectURL(c.file)):c.url;
  if(!demo&&!force)setQueue(c);
- if(!demo&&!radio&&android&&prefs.native&&!force&&!prefs.availableOnly){nativePlayer(c);return}
+ if(!demo&&!radio&&!local&&android&&prefs.native&&!force&&!prefs.availableOnly){nativePlayer(c);return}
  playing=c;
  const title=c.directory?channelCaption(c,current(c)):current(c)?.title||c.group+' · '+c.source;
  player.hidden=false;
- player.innerHTML=`<div class="screenbar row">${ib('stop','','ArrowLeft','Close player')}<div class="grow"><h3 class="cut">${e(c.name)}</h3><small class="cut">${e(title)}</small></div>${demo?'':heart(c.id)}${ib('mini','','PictureInPicture2','Minimise player')}</div>
- <div class="stage">${radio?'<div class="radioface">'+ic('AudioLines')+'<h2>'+e(c.name)+'</h2></div>':''}<video controls playsinline preload="auto" ${demo?'loop':''}></video><div id="status" role="status" class="buffering">${connecting(c,'Connecting to stream')}</div></div>
- <div class="playtools row">${demo?'':ib('zap','-1','SkipBack','Previous stream')}${ib('toggle','','Play','Play or pause')}${demo?'':ib('zap','1','SkipForward','Next stream')}<span class="spacer"></span>${ib('sleep','','Moon','Sleep timer')}${android&&!demo&&!radio?ib('openNative','','MonitorPlay','Use built-in Android player'):''}${c.page?launch(c.page,ic(providerIcon),'icon','Open provider'):''}${ib('wide','','Expand','Expand video')}</div>
+ player.innerHTML=radio?audioSurface(c):`<div class="screenbar row">${ib('stop','','ArrowLeft','Close player')}<div class="grow"><h3 class="cut">${e(c.name)}</h3><small class="cut">${e(title)}</small></div>${demo?'':heart(c.id)}${ib('mini','','PictureInPicture2','Minimise player')}</div>
+ <div class="stage"><video controls playsinline preload="auto" ${demo?'loop':''}></video><div id="status" role="status" class="buffering">${connecting(c,local?'Opening file':'Connecting to stream')}</div></div>
+ <div class="playtools row">${demo?'':ib('zap','-1','SkipBack','Previous stream')}${ib('toggle','','Play','Play or pause')}${demo?'':ib('zap','1','SkipForward','Next stream')}<span class="spacer"></span>${ib('sleep','','Moon','Sleep timer')}${android&&!demo&&!radio&&!local?ib('openNative','','MonitorPlay','Use built-in Android player'):''}${c.page?launch(c.page,ic(providerIcon),'icon','Open provider'):''}${ib('wide','','Expand','Expand video')}</div>
  <div class="miniBar">${button('max','',ic('Maximize2')+'<span class="cut">'+e(c.name)+'</span>','grow')}${ib('stop','','X','Close mini-player')}</div>${ib('wide','','Minimize','Exit expanded view','exitWide')}`;
- playerSize(false);
- const v=video=$('#player video'),status=$('#status');try{v.volume=.8}catch{}v.muted=!!prefs.startMuted&&!demo;
+ playerSize(stayMini);
+ if(sleepEnd)$('#player [data-a="sleep"]').classList.add('accent');
+ if(tab==='Radio')radioResults();else if(tab==='Music')musicResults();
+ const v=video=$(radio?'#player audio':'#player video'),status=$('#status');try{v.volume=.8}catch{}v.muted=!!prefs.startMuted&&!demo;
  const advanced=observePlayback(v,c);let confirmedAt=0;
- v.ontimeupdate=()=>{if(v===video&&playing===c&&!demo&&started&&advanced()&&Date.now()-confirmedAt>=60000){
+ let storedAt=0;
+ v.onloadedmetadata=()=>{
+  if(v!==video)return;
+  if(isVod(c)&&prefs.history&&positions[c.id]?.current<v.duration-1)v.currentTime=positions[c.id].current;
+  if(radio)stampAudio(v)
+ };
+ if(c.media==='Music')$('#seekAudio').oninput=ev=>{if(v===video&&Number.isFinite(v.duration))v.currentTime=v.duration*ev.target.value/1000};
+ v.onended=()=>{
+  if(v!==video)return;
+  savePosition(c,v,true);
+  if(c.media==='Music'&&queue.indexOf(c.id)<queue.length-1)zap(1)
+ };
+ v.ontimeupdate=()=>{
+  if(v!==video||playing!==c)return;
+  if(radio)stampAudio(v);
+  if(isVod(c)&&Date.now()-storedAt>5000){savePosition(c,v);storedAt=Date.now()}
+  if(!demo&&!local&&started&&advanced()&&Date.now()-confirmedAt>=60000){
   report(c,'yes');confirmedAt=Date.now();
  }};
- const isHls=/\.m3u8($|[?#])/i.test(c.url);
+ const isHls=/\.m3u8($|[?#])/i.test(source);
  const canHls=isHls&&typeof Hls!=='undefined'&&Hls.isSupported();
  const nativeHls=isHls&&v.canPlayType?.('application/vnd.apple.mpegurl');
  const paths=canHls?(nativeHls?['video','hls']:['hls','video']):['video'];
@@ -141,22 +169,26 @@ async function play(c,force=false){
    if(!active())return;
    clearTimeout(stall);
    if(!started&&paths.length){start();return}
-   if(!started&&android&&!demo&&!radio&&!document.hidden&&player.classList.contains('big')&&!modal.open&&!sleepEnd){
+   if(!started&&android&&!demo&&!local&&!radio&&!document.hidden&&player.classList.contains('big')&&!modal.open&&!sleepEnd){
     nativePlayer(c);return
    }
-   if(!demo&&!document.hidden&&navigator.onLine!==false)report(c,'failed');
-   status.classList.remove('buffering');status.hidden=false;status.innerHTML=`<div class="stack center"><b>Stream unavailable</b><small>Try another channel. Some feeds are offline or region restricted.</small><div class="row wrap">${button('retry','','Retry','btn primary miniBtn')}${android&&!demo&&!radio?button('openNative','','Android player','btn miniBtn'):''}${c.page?launch(c.page,'Open provider','btn miniBtn'):''}</div></div>`;
+   if(radio&&$('#miniInfo'))$('#miniInfo').textContent='Unable to play';
+   if(!demo&&!local&&!document.hidden&&navigator.onLine!==false)report(c,'failed');
+   status.classList.remove('buffering');restoreTuning(status);status.innerHTML=`<div class="stack center"><b>${local?'File unavailable':'Stream unavailable'}</b><small>${local?'Choose a supported format or add the file again.':'Try another station or channel. Some feeds are offline or region restricted.'}</small><div class="row wrap">${button('retry','','Retry','btn primary miniBtn')}${android&&!demo&&!radio&&!local?button('openNative','','Android player','btn miniBtn'):''}${c.page?launch(c.page,'Open provider','btn miniBtn'):''}</div></div>`;
   }
-  function waiting(){if(active()){clearTimeout(stall);if(started&&!v.paused){status.classList.add('buffering');status.innerHTML=connecting(c,'Buffering');status.hidden=false}stall=setTimeout(problem,started?19000:12000)}}
+  function waiting(){if(active()){clearTimeout(stall);if(started&&v.paused)return;if(started&&!v.paused){status.classList.add('buffering');status.innerHTML=connecting(c,'Buffering');restoreTuning(status)}stall=setTimeout(problem,started?19000:12000)}}
   if(id>1){
    v.onerror=v.onwaiting=null;
    const old=hls;hls=null;old?.destroy();v.removeAttribute('src');v.load();
-   status.hidden=false;status.classList.add('buffering');status.innerHTML=connecting(c,'Trying another player')
+   restoreTuning(status);status.classList.add('buffering');status.innerHTML=connecting(c,'Trying another player')
   }
   v.onerror=problem;v.onwaiting=waiting;
-  v.onplaying=()=>{if(!active())return;started=true;clearTimeout(stall);status.hidden=true;$('#player [data-a="toggle"]').innerHTML=ic('Pause','filled')};
-  v.onpause=()=>{if(active())$('#player [data-a="toggle"]').innerHTML=ic('Play','filled')};
-  v.oncanplay=()=>{if(active()){clearTimeout(stall);status.hidden=true}};
+  v.onplaying=()=>{if(!active())return;started=true;clearTimeout(stall);
+   if(radio&&$('#miniInfo'))$('#miniInfo').textContent=local?c.artist:placeName(c);
+   dismissTuning(status,v);transport(true)
+  };
+  v.onpause=()=>{if(active()){transport(false);if(started){clearTimeout(stall);if(status.classList.contains('buffering'))dismissTuning(status,v)}}};
+  v.oncanplay=()=>{if(active()&&!started){const label=$('#status .stateText');if(label)label.textContent='Starting playback…'}};
   const resume=()=>{
    if(!active())return;
    v.play().catch(err=>{if(!active())return;if(err.name==='NotAllowedError'){clearTimeout(stall);status.hidden=true}else if(err.name!=='AbortError')problem()});
@@ -167,8 +199,8 @@ async function play(c,force=false){
     const engine=hls=new Hls({enableWorker:false,maxBufferLength:25,backBufferLength:15});
     engine.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)problem()});
     engine.on(Hls.Events.MANIFEST_PARSED,resume);
-    engine.loadSource(c.url);engine.attachMedia(v)
-   }else{v.src=c.url;resume()}
+    engine.loadSource(source);engine.attachMedia(v)
+   }else{v.src=source;resume()}
   }catch{problem()}
  }
  start()
@@ -180,14 +212,15 @@ function pulseBack(){
  else if(tab!=='Home')navigate('Home');
  else if(android)location.href='pulsetv://exit';
 }
-function afterPlayer(){if(tab==='Home')home();else if(tab==='Live TV')results();else if(tab==='My list')myList()}
+function afterPlayer(){if(tab==='Home')home();else if(tab==='Live TV')results();else redrawMedia()}
 function press(a,v,b){
+ if(mediaAction(a,v))return;
  switch(a){
  case 'nav':selectedList='Favourites';navigate(v,v==='Live TV'&&!prefs.availableOnly?'Picks':'All');break;
  case 'search':navigate('Live TV','All',true);break;
  case 'settings':navigate('Settings');break;
  case 'theme':if(Object.hasOwn(themes,v)){prefs.theme=v;savedSettings('[data-a="theme"][data-v="'+v+'"]')}break;
- case 'pref':if(['availableOnly','hideFailed','reduceMotion','startMuted','native','history'].includes(v)){
+ case 'pref':if(['availableOnly','hideFailed','reduceMotion','startMuted','native','history','posterArt'].includes(v)){
   prefs[v]=!prefs[v];savedSettings('[data-a="pref"][data-v="'+v+'"]')
  }break;
  case 'only':prefs.availableOnly=true;set('prefs',prefs);navigate('Live TV');break;
@@ -230,8 +263,8 @@ function press(a,v,b){
  if(reminders.some(x=>x.id===id&&x.start===+t))reminders=reminders.filter(x=>x.id!==id||x.start!==+t);else if(p)reminders.push({...p,id});set('reminders',reminders);
  if(modal.open)schedule(id);else myList();break;
  }
- case 'delete':case 'clear':show(a==='clear'?'Clear '+v.toLowerCase()+'?':'Remove channel?',`<div class="stack"><p>${a==='delete'?e(byId(v).name)+' will be removed from this device.':v==='Imports'?'All imported channels and their favourites will be removed from this device.':'Your recent channels will be cleared.'}</p>${button('confirmed',v,'Remove','btn danger')}${button('close','','Cancel','text-btn')}</div>`);break;
- case 'confirmed':if(v==='History'){recent=[];set('recent',recent)}else{const ids=new Set(v==='Imports'?custom.map(c=>c.id):[v]);if(ids.has(playing?.id))stop();removeChannels(ids)}closeDialog();if(tab==='Settings')settings();else myList();break;
+ case 'delete':case 'clear':show(a==='clear'?'Clear '+v.toLowerCase()+'?':'Remove channel?',`<div class="stack"><p>${a==='delete'?e(byId(v).name)+' will be removed from this device.':v==='Imports'?'All imported channels and their favourites will be removed from this device.':'Your recent plays and video positions will be cleared.'}</p>${button('confirmed',v,'Remove','btn danger')}${button('close','','Cancel','text-btn')}</div>`);break;
+ case 'confirmed':if(v==='History'){recent=[];set('recent',recent);positions={};set('positions',positions)}else{const ids=new Set(v==='Imports'?custom.map(c=>c.id):[v]);if(ids.has(playing?.id))stop();removeChannels(ids)}closeDialog();if(tab==='Settings')settings();else myList();break;
  case 'play':play(byId(v));break;
  case 'test':play(stereo);break;
  case 'stop':stop();afterPlayer();break;
@@ -286,5 +319,6 @@ setInterval(()=>{
  if(due.length)toast(due.map(p=>p.title+' · '+byId(p.id).name).join(' / '));
 },5000);
 render();
+storageReady=loadPersonal();
 finishLaunch();
 restoreDirectory();

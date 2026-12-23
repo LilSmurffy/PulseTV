@@ -45,7 +45,7 @@ function filterMenu(){
 }
 function library(){
  const opts=['Picks','Malaysia','All','IPTV-org','New','In-app','Providers',...(custom.length?['Imported']:[]),'Radio'];
- main.innerHTML=title('Live TV',filter==='Picks'?'Tested during the release check. Check again on this device.':fmt(channels.length)+' channels and stations',add())+
+ main.innerHTML=title('Live TV',filter==='Picks'?'Tested during the release check. Check again on this device.':fmt(channels.length)+' channels and stations','<div class="row">'+button('nav','TV guide',ic('CalendarDays')+'TV guide','btn miniBtn')+add()+'</div>')+
  `<label class="find">${ic('Search')}<input type="search" id="query" value="${e(query)}" placeholder="Search channels, countries or shows" autocomplete="off" aria-label="Search channels"></label>`+
  chips(opts,filter,'chip')+filterMenu()+checkBar()+
  `<div class="syncBar row spread"><small id="directory-status" role="status"></small>${button('refreshDir','',ic('RefreshCw')+'Refresh','link')}</div><div id="results"></div>`;
@@ -110,13 +110,13 @@ function channelCaption(c,p){
  return c.group+' · Direct'
 }
 function setQueue(c){
- const base=tab==='Live TV'&&matched.includes(c)?matched:tab==='My list'&&selectedList==='Favourites'?fromIds(fav):tab==='Home'&&pickFor(c)?picks():c.directory?channels.filter(x=>x.directory||x.alsoDirectory):c.custom?custom:stations;
- queue=base.filter(x=>x.url&&visibleChannel(x)&&(c.group==='Radio')===(x.group==='Radio')).map(x=>x.id);
+ const base=libraryQueue(c)??(tab==='Live TV'&&matched.includes(c)?matched:tab==='My list'&&selectedList==='Favourites'?fromIds(fav):tab==='Home'&&pickFor(c)?picks():c.directory?channels.filter(x=>x.directory||x.alsoDirectory):c.custom?custom:stations);
+ queue=base.filter(x=>(x.url||x.file)&&(isAudio(x)||isVod(x)||visibleChannel(x))&&isAudio(x)===isAudio(c)&&x.media===c.media&&(c.group==='Radio')===(x.group==='Radio')).map(x=>x.id);
  if(!queue.includes(c.id))queue.unshift(c.id);
 }
 function zap(step){
  if(!playing)return;
- const ids=queue.filter(id=>byId(id)?.url&&(id===playing.id||visibleChannel(byId(id))));
+ const ids=queue.filter(id=>{const c=byId(id);return (c?.url||c?.file)&&(id===playing.id||isAudio(c)||isVod(c)||visibleChannel(c))});
  if(ids.length<2)return toast('No other streams in this selection');
  const id=ids[(ids.indexOf(playing.id)+step+ids.length)%ids.length];play(byId(id),true)
 }
