@@ -4,14 +4,19 @@ set -euo pipefail
 apk="$1"; out="$2"; old="${3:-}"; app=my.pulse.tv; mkdir -p "$out"
 shot() { adb shell screencap -p /sdcard/s.png && adb pull -q /sdcard/s.png "$out/$1.png" >/dev/null || echo "no picture: $1"; }
 ui() { for _ in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb exec-out cat /sdcard/ui.xml && return; sleep 2; done; }
-tap() { # tap the first node whose text or description contains $1
+tap() { # tap the button called $1
   local xy; for _ in $(seq 1 12); do
     xy=$(ui | python3 -I -c '
 import re,sys
+best=None
 for m in re.finditer(r"<node [^>]*>", sys.stdin.read()):
-    n=m.group(0); t=re.search(r" text=\"([^\"]*)\"",n).group(1)+"|"+re.search(r"content-desc=\"([^\"]*)\"",n).group(1)
-    b=list(map(int,re.findall(r"\d+",re.search(r"bounds=\"([^\"]*)\"",n).group(1))))
-    if sys.argv[1] in t and b[2]>b[0] and b[3]>b[1]: print((b[0]+b[2])//2,(b[1]+b[3])//2); break' "$1")
+    n=m.group(0); g=lambda k: re.search(" "+k+r"=\"([^\"]*)\"",n).group(1)
+    b=list(map(int,re.findall(r"\d+",g("bounds"))))
+    if "Button" not in g("class") or b[2]-b[0]<20 or b[3]-b[1]<20: continue
+    exact=sys.argv[1] in (g("text"),g("content-desc")); part=sys.argv[1] in g("text")+"|"+g("content-desc")
+    if exact or (part and not best): best=b
+    if exact: break
+if best: print((best[0]+best[2])//2,(best[1]+best[3])//2)' "$1")
     [ -n "$xy" ] && { adb shell input tap $xy; echo "tapped $1"; return 0; }; sleep 2; done
   echo "FAILED to find: $1"; ui > "$out/missing.xml"; shot missing; return 1; }
 wait_ready() { for _ in $(seq 1 60); do adb logcat -d -s PulseTV:I | grep -q "page ready" && return 0; sleep 2; done; shot not-ready; adb logcat -d | grep -iE "chromium|AndroidRuntime" | tail -40; return 1; }
