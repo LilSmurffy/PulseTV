@@ -44,8 +44,15 @@ export function art(item, shape = 'cover') {
   const src = externalArt(item.art), box = h('span', { class: `art ${shape}`, style: { '--h': hue(item.album || item.title) } });
   const ic = { tv: 'tv', radio: 'radio', film: 'film', video: 'film', song: 'mic' }[item.kind] || 'music';
   box.append(shape === 'logo' && item.kind === 'tv' ? h('b', {}, initials(item.title)) : icon(ic));
+  if (!src && item.server && item.cover && !state.prefs.localOnly) serverArt(item, box);
   if (src) box.append(h('img', { src, alt: '', loading: 'lazy', decoding: 'async', referrerPolicy: 'no-referrer', onerror: (e) => e.target.remove(), onload: (e) => e.target.classList.add('in') }));
   return box;
+}
+async function serverArt(item, box) {
+  const [{ serverCover }, { lib }] = await Promise.all([import('../providers/servers.js'), import('../core/library.js')]);
+  const config = lib.servers.find((s) => s.id === item.server);
+  const src = config && await serverCover(config, item.cover).catch(() => '');
+  if (src) box.append(h('img', { src, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer', onerror: (e) => e.target.remove(), onload: (e) => e.target.classList.add('in') }));
 }
 const initials = (s) => (s.length <= 4 ? s : s.split(/\s+/).map((w) => w[0]).join('').slice(0, 3)).toUpperCase();
 

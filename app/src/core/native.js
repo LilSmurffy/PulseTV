@@ -5,7 +5,7 @@ import { emit } from './bus.js';
 
 const waiting = new Map();
 let serial = 0;
-const info = globalThis.__pulseShell || { platform: 'web', features: [] };
+const info = globalThis.__pulseShell || (globalThis.PulseNative?.info ? JSON.parse(globalThis.PulseNative.info()) : { platform: 'web', features: [] });
 
 function post(message) {
   const text = JSON.stringify(message);

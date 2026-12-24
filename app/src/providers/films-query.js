@@ -4,6 +4,11 @@ const WDQS = 'https://query.wikidata.org/sparql?format=json&query=';
 const COMMONS = 'https://commons.wikimedia.org/w/api.php?format=json&formatversion=2&origin=*';
 const TRAILER = 'Q622550';
 
+/** Explicit and exploitation titles stay out of a family catalogue. Add single titles below. */
+const UNSUITABLE = /porn|erotic|exploitation|\bsex film/i;
+export const EXCLUDED_TITLES = new Set(['Child Bride']);
+export const isSuitable = (f) => !UNSUITABLE.test(f.genres) && !UNSUITABLE.test(f.about) && !EXCLUDED_TITLES.has(f.title);
+
 /** Public domain, CC0, CC BY and CC BY-SA only. NC and ND variants are refused. */
 export function isOpenLicence(name = '') {
   if (/\b(?:NC|ND)\b|non-?commercial|no.?deriv|fair use/i.test(name)) return false;
@@ -11,6 +16,7 @@ export function isOpenLicence(name = '') {
 }
 
 const strip = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&(?:nbsp|#160);/g, ' ').replace(/\s+/g, ' ').trim();
+const plain = (url) => url.split('?')[0];
 const fileOf = (uri) => decodeURIComponent(uri.split('/Special:FilePath/')[1] || '').replace(/_/g, ' ');
 
 export const sparql = ({ limit = 1500, search = '' } = {}) => `
@@ -46,7 +52,7 @@ export async function findFilms(getJson, options) {
   const rows = (await getJson(WDQS + encodeURIComponent(sparql(options)))).results.bindings;
   const list = rows.map((r) => ({ q: r.q.value.split('/').pop(), title: r.qLabel?.value, about: r.qDescription?.value || '', file: fileOf(r.video.value), image: r.image ? fileOf(r.image.value) : '',
     year: +r.year?.value || 0, minutes: +r.minutes?.value || 0, genres: r.genres?.value || '', langs: r.langs?.value || '', directors: r.directors?.value || '' }))
-    .filter((f) => f.title && !/^Q\d+$/.test(f.title) && f.file);
+    .filter((f) => f.title && !/^Q\d+$/.test(f.title) && f.file && isSuitable(f));
   const videos = await details([...new Set(list.map((f) => f.file))], getJson);
   const posters = await details([...new Set(list.map((f) => f.image).filter(Boolean))], getJson);
   const films = [], seen = new Set();
@@ -62,8 +68,8 @@ export async function findFilms(getJson, options) {
     const posterOk = p && isOpenLicence(p.extmetadata?.LicenseShortName?.value || '');
     seen.add(f.q);
     films.push({ q: f.q, title: f.title, year: f.year, about: strip(f.about).slice(0, 200), duration: seconds, genres: f.genres.split('|').filter(Boolean).slice(0, 4),
-      langs: f.langs.split('|').filter(Boolean).slice(0, 3), directors: f.directors.split('|').filter(Boolean).slice(0, 3), file: f.file, url: v.url, w: v.width, h: v.height,
-      art: (posterOk && p.thumburl) || v.thumburl || '', poster: !!posterOk, licence, licenceUrl: v.extmetadata?.LicenseUrl?.value || '', credit: strip(v.extmetadata?.Artist?.value).slice(0, 160) });
+      langs: f.langs.split('|').filter(Boolean).slice(0, 3), directors: f.directors.split('|').filter(Boolean).slice(0, 3), file: f.file, url: plain(v.url), w: v.width, h: v.height,
+      art: plain((posterOk && p.thumburl) || v.thumburl || ''), poster: !!posterOk, licence, licenceUrl: v.extmetadata?.LicenseUrl?.value || '', credit: strip(v.extmetadata?.Artist?.value).slice(0, 160) });
   }
   return films.sort((a, b) => (a.year || 9999) - (b.year || 9999));
 }

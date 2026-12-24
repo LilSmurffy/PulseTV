@@ -16,7 +16,7 @@ export class Coordinator {
    * @param {() => any} deps.hls returns the hls.js constructor
    * @param {(type, detail?) => void} deps.notify
    */
-  constructor({ createMedia, resolve, hls, notify, online = () => true, now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout, connectMs = 15000, stallMs = 20000 }) {
+  constructor({ createMedia, resolve, hls, notify, online = () => true, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id), connectMs = 15000, stallMs = 20000 }) {
     Object.assign(this, { resolve, hls, notify, online, now, setTimer, clearTimer, connectMs, stallMs });
     this.media = [createMedia(), createMedia()];
     this.active = 0;

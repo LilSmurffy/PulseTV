@@ -1,6 +1,6 @@
 // Commands shared by several screens.
 import { h, icon } from './dom.js';
-import { t, countryName, minutes } from '../core/i18n.js';
+import { t, countryName, minutes, genreName } from '../core/i18n.js';
 import { player } from './player.js';
 import { lib, alternates, addFiles, addList, savePlaylist, tracks, channels, channelById } from '../core/library.js';
 import { state, save, setPref } from '../core/state.js';
@@ -11,7 +11,7 @@ import { go } from './router.js';
 
 export const subtitleOf = (i) => ({
   tv: () => [countryName(i.country), i.genres?.[0], i.lang].filter(Boolean).join(' · '), radio: () => [i.area, countryName(i.country), i.genres?.[0]].filter(Boolean).join(' · '),
-  film: () => [i.year, i.duration && minutes(i.duration), i.genres?.[0]].filter(Boolean).join(' · '), video: () => (i.duration ? minutes(i.duration) : t('On this device')),
+  film: () => [i.year, i.duration && minutes(i.duration), i.genres?.[0] && genreName(i.genres[0])].filter(Boolean).join(' · '), video: () => (i.duration ? minutes(i.duration) : t('On this device')),
   track: () => [i.artist || i.subtitle, i.album].filter(Boolean).join(' · ') || t('Unknown artist'), song: () => i.artist || i.subtitle || '', listing: () => [i.year, i.genres?.[0]].join(' · ') }[i.kind]?.() || '');
 
 export function openPage(url) { if (native.has('openPage')) native.tell('openPage', { url }); else window.open(url, '_blank', 'noopener,noreferrer'); }

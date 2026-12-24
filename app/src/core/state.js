@@ -3,7 +3,7 @@ import * as db from './db.js';
 import { emit } from './bus.js';
 
 export const DEFAULT_PREFS = {
-  name: '', theme: 'system', accent: 'mint', language: '', reduceMotion: false, haptics: true,
+  name: '', theme: 'dark', accent: 'mint', language: '', reduceMotion: false, haptics: true,
   localOnly: false, externalArt: true, history: true, startMuted: false,
   hideFailed: true, availableOnly: false, country: '',
   // Online providers are off until the user turns them on.
@@ -53,8 +53,8 @@ export function setPref(key, value) {
 
 /** Only the fields needed to list and replay an item. No files, tokens or signed links. */
 export function snapshot(item) {
-  const { id, kind, title, subtitle, art, country, genres, provider, url, tvg, ref, duration, page, rights, year, language, custom, lang } = item;
-  return JSON.parse(JSON.stringify({ id, kind, title, subtitle, art: /^blob:/.test(art || '') ? undefined : art, country, genres, provider, url, tvg, ref, duration, page, rights, year, language, custom, lang }));
+  const { id, kind, title, subtitle, artist, album, art, country, genres, provider, url, tvg, ref, duration, page, rights, year, language, custom, lang, file, about, rightsUrl, credit, poster, server, cover, area, alternates } = item;
+  return JSON.parse(JSON.stringify({ id, kind, title, subtitle, artist, album, art: /^blob:/.test(art || '') ? undefined : art, country, genres, provider, url, tvg, ref, duration, page, rights, year, language, custom, lang, file, about, rightsUrl, credit, poster, server, cover, area, alternates }));
 }
 
 const toggleIn = (key) => async (item) => {

@@ -2,9 +2,6 @@
 name: Film catalogue
 on:
   workflow_dispatch:
-  push:
-    branches: [pulsetv-4]
-    paths: [scripts/films.mjs, app/src/providers/films-query.js, .github/workflows/catalogue.yml]
 permissions:
   contents: write
 jobs:

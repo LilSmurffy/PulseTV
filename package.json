@@ -1,1 +1,16 @@
-{"type":"module"}
+{
+  "name": "pulsetv",
+  "version": "4.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Live TV, Music, Movies and Karaoke in one private, open-source app",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/unit/*.test.js",
+    "test:e2e": "node --test --test-concurrency=1 tests/e2e/*.test.js",
+    "films": "node scripts/films.mjs"
+  },
+  "devDependencies": { "esbuild": "0.28.2", "playwright": "1.63.0" }
+}

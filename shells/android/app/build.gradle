@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'my.pulse.live'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'my.pulse.tv'      // unchanged since 3.0.1, so updates keep data
+        minSdk 26
+        targetSdk 34
+        versionCode 40
+        versionName '4.0.0'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+    signingConfigs {
+        release {
+            // Provide your own keystore through these variables. Never commit it.
+            if (System.getenv('PULSE_KEYSTORE')) {
+                storeFile file(System.getenv('PULSE_KEYSTORE'))
+                storePassword System.getenv('PULSE_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('PULSE_KEY_ALIAS') ?: 'pulsetv'
+                keyPassword System.getenv('PULSE_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig System.getenv('PULSE_KEYSTORE') ? signingConfigs.release : null } }
+    lint { abortOnError true; disable 'GradleDependency', 'OldTargetApi', 'IconLauncherShape', 'IconDensities', 'UnusedAttribute' }
+}
+
+// The app page is built by `npm run build` at the repository root.
+def page = tasks.register('copyPage', Copy) {
+    from rootProject.file('../../build/PulseTV.html')
+    into layout.projectDirectory.dir('src/main/assets')
+    rename { 'index.html' }
+    doFirst { if (!rootProject.file('../../build/PulseTV.html').exists()) throw new GradleException('Run "npm run build" at the repository root first.') }
+}
+tasks.named('preBuild') { dependsOn page }

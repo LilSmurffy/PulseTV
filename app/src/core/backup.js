@@ -23,8 +23,8 @@ const text = (v, n = 300) => (typeof v === 'string' ? v.slice(0, n) : '');
 function cleanItem(raw) {
   if (!isObject(raw) || !text(raw.id) || !text(raw.kind, 20)) return null;
   const out = { id: text(raw.id), kind: text(raw.kind, 20), title: text(raw.title), provider: text(raw.provider, 60) };
-  for (const k of ['subtitle', 'country', 'tvg', 'ref', 'rights', 'language', 'lang', 'quality', 'note', 'area']) if (text(raw[k])) out[k] = text(raw[k]);
-  for (const k of ['url', 'art', 'page']) { const u = safeUrl(raw[k] || 'x:'); if (u) out[k] = u; }
+  for (const k of ['subtitle', 'artist', 'album', 'file', 'about', 'credit', 'server', 'cover', 'country', 'tvg', 'ref', 'rights', 'language', 'lang', 'quality', 'note', 'area']) if (text(raw[k])) out[k] = text(raw[k]);
+  for (const k of ['url', 'art', 'page', 'rightsUrl']) { const u = safeUrl(raw[k] || 'x:'); if (u) out[k] = u; }
   for (const k of ['duration', 'year']) if (Number.isFinite(+raw[k]) && raw[k] !== '') out[k] = +raw[k];
   out.genres = Array.isArray(raw.genres) ? raw.genres.map((g) => text(g, 60)).filter(Boolean).slice(0, 8) : [];
   if (Array.isArray(raw.alternates)) out.alternates = raw.alternates.map((u) => safeUrl(u)).filter(Boolean).slice(0, 8);

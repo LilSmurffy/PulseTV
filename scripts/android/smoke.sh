@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Runs on an Android emulator. Usage: smoke.sh <apk> <output dir> [older apk to update from]
+set -euo pipefail
+apk="$1"; out="$2"; old="${3:-}"; app=my.pulse.tv; mkdir -p "$out"
+shot() { adb exec-out screencap -p > "$out/$1.png"; }
+ui() { for _ in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb exec-out cat /sdcard/ui.xml && return; sleep 2; done; }
+tap() { # tap the first node whose text or description contains $1
+  local xy; for _ in $(seq 1 12); do
+    xy=$(ui | python3 -I -c '
+import re,sys
+for m in re.finditer(r"<node [^>]*>", sys.stdin.read()):
+    n=m.group(0); t=re.search(r" text=\"([^\"]*)\"",n).group(1)+"|"+re.search(r"content-desc=\"([^\"]*)\"",n).group(1)
+    b=list(map(int,re.findall(r"\d+",re.search(r"bounds=\"([^\"]*)\"",n).group(1))))
+    if sys.argv[1] in t and b[2]>b[0] and b[3]>b[1]: print((b[0]+b[2])//2,(b[1]+b[3])//2); break' "$1")
+    [ -n "$xy" ] && { adb shell input tap $xy; echo "tapped $1"; return 0; }; sleep 2; done
+  echo "FAILED to find: $1"; ui > "$out/missing.xml"; shot missing; return 1; }
+wait_ready() { for _ in $(seq 1 60); do adb logcat -d -s PulseTV:I | grep -q "page ready" && return 0; sleep 2; done; shot not-ready; adb logcat -d | grep -iE "chromium|AndroidRuntime" | tail -40; return 1; }
+adb logcat -c
+if [ -n "$old" ]; then adb install "$old"; adb shell am start -W -n $app/my.pulse.live.Home; sleep 15; shot before-update; adb shell am force-stop $app; fi
+adb install -r "$apk"; echo "ok installed"
+adb shell dumpsys package $app | grep -E "versionName|versionCode" | head -2
+adb shell pm grant $app android.permission.RECORD_AUDIO
+adb shell am start -W -n $app/my.pulse.live.Home; wait_ready; echo "ok page ready"; sleep 3; shot home
+tap Karaoke; sleep 2; tap "Try a song"; sleep 9; shot stage
+adb shell dumpsys audio | grep -iE "$app|pack:.*pulse" | head -5 || true
+adb shell appops get $app RECORD_AUDIO || true
+adb shell input keyevent BACK; sleep 2; shot after-back
+ui | grep -q "Karaoke" && echo "ok stage closes with Back"
+adb shell input keyevent HOME; sleep 2; adb shell am start -W -n $app/my.pulse.live.Home; sleep 2
+adb shell pidof $app >/dev/null && echo "ok still running"
+if adb logcat -d -s AndroidRuntime:E | grep -q "$app"; then adb logcat -d -s AndroidRuntime:E | tail -40; exit 1; fi
+echo "SMOKE PASSED"
