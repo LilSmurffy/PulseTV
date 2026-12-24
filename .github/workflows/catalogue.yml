@@ -1,0 +1,27 @@
+# Refreshes the bundled film list. Run it by hand from the Actions tab.
+name: Film catalogue
+on:
+  workflow_dispatch:
+  push:
+    branches: [pulsetv-4]
+    paths: [scripts/films.mjs, app/src/providers/films-query.js, .github/workflows/catalogue.yml]
+permissions:
+  contents: write
+jobs:
+  films:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/films.mjs
+      - name: Commit the updated list
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/data/films.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh film catalogue"
+          git pull --rebase
+          git push
