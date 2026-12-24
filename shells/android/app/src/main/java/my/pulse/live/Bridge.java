@@ -69,7 +69,7 @@ final class Bridge {
                 home.saveFile(m.optString("name", "PulseTV"), m.optString("mime", "application/octet-stream"));
                 break;
             case "ready": android.util.Log.i("PulseTV", "page ready"); break;
-            case "exit": home.moveTaskToBack(true); break;
+            case "exit": android.util.Log.i("PulseTV", "page asked to close"); home.moveTaskToBack(true); break;
             default: break;
         }
     }
