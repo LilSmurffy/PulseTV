@@ -91,7 +91,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
-          target: google_apis
+          target: default      # no Play services, whose self-update kills dependent apps mid-test
           arch: x86_64
           profile: ${{ matrix.profile }}
           cores: 4
