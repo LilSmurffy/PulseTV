@@ -16,6 +16,7 @@ const app = await build({ entryPoints: [at('app/src/main.js')], bundle: true, wr
 const css = await build({ entryPoints: [at('app/styles/app.css')], write: false, minify: true, target });
 const b64 = async (p) => (await readFile(at(p))).toString('base64');
 const fonts = (await Promise.all([[400, 'DMSans_400Regular'], [700, 'DMSans_700Bold']].map(async ([w, f]) => `@font-face{font-family:"DM Sans";font-weight:${w};font-display:swap;src:url(data:font/ttf;base64,${await b64(`app/assets/${f}.ttf`)})}`))).join('');
+const pictures = ':root{' + (await Promise.all(['tv', 'film', 'music', 'radio'].map(async (n) => `--pic-${n}:url(data:image/webp;base64,${await b64(`app/assets/${n}.webp`)})`))).join(';') + '}';
 const safe = (s) => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
 const data = (await Promise.all(['channels', 'radio', 'films', 'store'].map(async (id) => `<script type="application/json" id="data-${id}">${JSON.stringify(JSON.parse(await readFile(at(`app/data/${id}.json`), 'utf8'))).replace(/</g, '\\u003c')}</script>`))).join('\n');
 const hls = safe(await readFile(at('app/assets/hls.min.js'), 'utf8')), js = safe(app.outputFiles[0].text), hash = (s) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
@@ -24,7 +25,7 @@ const csp = `default-src 'none'; script-src ${hash(hls)} ${hash(js)}; style-src 
 const put = (s, mark, v) => { if (!s.includes(mark)) throw Error('Missing ' + mark); return s.replace(mark, () => v); };
 let page = await readFile(at('app/index.html'), 'utf8');
 page = put(page, '<!--CSP-->', `<meta http-equiv="Content-Security-Policy" content="${csp}">`);
-page = put(page, '/*CSS*/', fonts + css.outputFiles[0].text);
+page = put(page, '/*CSS*/', fonts + pictures + css.outputFiles[0].text);
 page = put(page, '<!--DATA-->', data);
 page = put(page, '/*HLS*/', hls); page = put(page, '/*APP*/', js);
 const icon = `<link rel="icon" href="data:image/svg+xml;base64,${await b64('app/assets/icon.svg')}">`;

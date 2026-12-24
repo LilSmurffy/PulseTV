@@ -16,6 +16,7 @@ for m in re.finditer(r"<node [^>]*>", sys.stdin.read()):
   echo "FAILED to find: $1"; ui > "$out/missing.xml"; shot missing; return 1; }
 wait_ready() { for _ in $(seq 1 60); do adb logcat -d -s PulseTV:I | grep -q "page ready" && return 0; sleep 2; done; shot not-ready; adb logcat -d | grep -iE "chromium|AndroidRuntime" | tail -40; return 1; }
 adb logcat -c
+adb shell settings put secure immersive_mode_confirmations confirmed   # skip Android's one-time full-screen tip
 if [ -n "$old" ]; then adb install "$old"; adb shell am start -W -n $app/my.pulse.live.Home; sleep 15; shot before-update; adb shell am force-stop $app; fi
 adb install -r "$apk"; echo "ok installed"
 adb shell dumpsys package $app | grep -E "versionName|versionCode" | head -2

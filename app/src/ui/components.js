@@ -56,7 +56,8 @@ async function serverArt(item, box) {
 }
 const initials = (s) => (s.length <= 4 ? s : s.split(/\s+/).map((w) => w[0]).join('').slice(0, 3)).toUpperCase();
 
-export const empty = (ic, title, text, ...actions) => h('div', { class: 'empty' }, icon(ic), h('h3', {}, title), h('p', {}, text), actions.length ? h('div', { class: 'row wrap center' }, actions) : null);
+/** A picture replaces the icon when `ic` names one: tv, film, music or radio, prefixed with 'pic:'. */
+export const empty = (ic, title, text, ...actions) => h('div', { class: 'empty' }, ic.startsWith('pic:') ? h('div', { class: 'picture pic-' + ic.slice(4), 'aria-hidden': 'true' }) : icon(ic), h('h3', {}, title), h('p', {}, text), actions.length ? h('div', { class: 'row wrap center' }, actions) : null);
 
 export const section = (title, content, action) => h('section', { class: 'sec' }, h('header', {}, h('h2', {}, title), action), content);
 export const rail = (cards, label) => h('div', { class: 'rail', role: 'list', 'aria-label': label }, cards.map((c) => h('div', { role: 'listitem' }, c)));

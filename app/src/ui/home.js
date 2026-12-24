@@ -36,7 +36,7 @@ export function renderHome(root) {
 function leadCard({ type, item, pos, dur, count }) {
   const { now } = nowNext(state.guide[item.id]);
   const act = { film: () => { playItem(item); open(); }, live: () => playItem(item, state.favourites.filter((x) => x.kind === item.kind && x.url)), music: resumeMusic }[type];
-  return h('button', { class: 'lead', type: 'button', style: { '--h': item.title.length * 53 % 360 }, onclick: () => { haptic(); act(); } }, art(item, type === 'film' ? 'poster' : type === 'live' ? 'logo' : 'cover'),
+  return h('button', { class: 'lead pic-' + { film: 'film', live: item.kind === 'radio' ? 'radio' : 'tv', music: 'music' }[type], type: 'button', onclick: () => { haptic(); act(); } }, art(item, type === 'film' ? 'poster' : type === 'live' ? 'logo' : 'cover'),
     h('span', { class: 'grow' }, h('small', {}, { film: t('Pick up where you stopped'), live: now ? now.title : t('Back to your last channel'), music: t('Your queue, {n} tracks', { n: count }) }[type]), h('strong', {}, item.title), h('small', {}, type === 'film' ? t('{time} left', { time: minutes(dur - pos) }) : subtitleOf(item)), dur ? h('progress', { max: dur, value: pos, 'aria-label': t('Watched') }) : null),
     h('span', { class: 'go' }, icon('play', 'solid'), h('span', {}, { film: t('Resume'), live: t('Watch'), music: t('Play') }[type])));
 }
@@ -45,7 +45,7 @@ const welcome = () => h('div', { class: 'welcome' }, [
   ['film', t('Explore free films'), t('Public-domain classics, ready to play'), async () => { await enableProvider('films'); go('movies', { view: 'films' }); }],
   ['tv', t('Add channels'), t('Your playlist, or the world directory'), () => addChannels()],
   ['folder', t('Open your library'), t('Music, videos and karaoke songs'), () => importMedia()],
-].map(([ic, a, b, fn]) => h('button', { type: 'button', onclick: fn }, icon(ic), h('b', {}, a), h('small', {}, b))));
+].map(([ic, a, b, fn]) => h('button', { type: 'button', class: 'pic-' + (ic === 'folder' ? 'music' : ic), onclick: fn }, icon(ic), h('b', {}, a), h('small', {}, b))));
 
 function continuing() {
   const list = unfinished().slice(leadItem()?.type === 'film' ? 1 : 0, 13).map((p) => p.item);

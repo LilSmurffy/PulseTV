@@ -33,7 +33,7 @@ The film list accepts only public domain, CC0, CC BY and CC BY-SA entries, as re
 
 ## Made for PulseTV
 
-The app icon, banner, karaoke backing tracks and charts are original. The two built-in songs use tunes and words published before 1930: “Ah! vous dirai-je, maman” (1761) with Jane Taylor's words (1806), and “New Britain” (1829) with John Newton's words (1779). The backing audio is synthesised on the device.
+The app icon, banner, karaoke backing tracks and charts are original. The four pictures in `app/assets/*.webp` were generated for Pulse TV and carried over from 3.0. The two built-in songs use tunes and words published before 1930: “Ah! vous dirai-je, maman” (1761) with Jane Taylor's words (1806), and “New Britain” (1829) with John Newton's words (1779). The backing audio is synthesised on the device.
 
 No vocal-separation model is included.
 

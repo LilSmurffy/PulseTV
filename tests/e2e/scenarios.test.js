@@ -84,6 +84,14 @@ test('A captioned film resumes within two seconds after a restart, also with no 
   assert.deepEqual(a.net.remote, []); assert.deepEqual(a.errors, []); await a.close();
 });
 
+test('An online film plays, changes quality at the same moment and shows captions; an MP3 station plays', async () => {
+  const a = await openApp(), { page } = a; await page.click('.welcome button:nth-child(1)'); await page.waitForSelector('.pcard'); await page.click('.pcard >> nth=3'); await page.waitForSelector('text=Rights'); await page.click('#dialog .primary');
+  await a.until(() => __pulseTest.player.status === 'playing' && __pulseTest.player.position > 0.3); const full = await page.evaluate(() => __pulseTest.player.source.url); assert.match(full, /^https:\/\/upload\.wikimedia\.org\//);
+  await page.evaluate(() => __pulseTest.player.seek(20)); await page.click('.panel >> text=Quality'); await page.click('.menu >> text=360p'); await a.until(() => __pulseTest.player.source.url.includes('360p') && __pulseTest.player.status === 'playing'); const p = await a.player(); assert.ok(p.pos >= 19.5 && p.pos < 24, String(p.pos));
+  await page.click('.panel >> text=Captions'); await page.click('.menu >> text=English'); await a.until(() => __pulseTest.player.el.textTracks[0]?.activeCues?.[0]?.text === 'Online caption');
+  await page.evaluate(() => __pulseTest.player.play({ id: 'r', kind: 'radio', title: 'Station', url: 'https://radio.test/live.mp3', genres: [] })); await a.until(() => __pulseTest.player.status === 'playing' && __pulseTest.player.position > 0.3); assert.equal(await a.sounding(), 1); assert.deepEqual(a.errors, []); await a.close();
+});
+
 async function singChart(hz, name) {
   const a = await openApp({ micWav: micFile(hz, name), viewport: { width: 844, height: 390 } }), { page } = a; await a.addMedia('chart.mp3', 'chart.txt');
   await a.go('karaoke'); await page.click('.mrow .main:has-text("Chart Song")'); await a.until(() => document.querySelector('.stage .clock')?.textContent === '0:02');

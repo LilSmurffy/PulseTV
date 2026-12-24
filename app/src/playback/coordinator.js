@@ -123,7 +123,7 @@ export class Coordinator {
       if (seek > 0 && Math.abs(el.currentTime - seek) > 0.5) el.currentTime = seek;
       if (this.wantPlay) this.start(id); else { this.clearTimer(this.watch); this.set('paused'); }
     };
-    const Hls = source.hls && this.hls();
+    const Hls = source.hls ? this.hls() : null;
     if (Hls?.isSupported()) {
       const engine = this.engines[i] = new Hls({ enableWorker: false, maxBufferLength: 30, backBufferLength: 30, startPosition: seek || -1 });
       let healed = false;

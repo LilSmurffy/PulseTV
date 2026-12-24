@@ -28,7 +28,7 @@ export function renderLive(root, params = {}) {
   if (params.genre) Object.assign(f, { q: '', country: '', lang: '', view: 'all', list: '', genre: params.genre });
   const all = channels();
   if (!all.length) {
-    fill(root, h('h1', { class: 'pageTitle' }, t('Live TV')), empty('tv', t('Bring your channels'), t('Add a playlist you are allowed to use, or browse public channels from around the world.'),
+    fill(root, h('h1', { class: 'pageTitle' }, t('Live TV')), empty('pic:tv', t('Bring your channels'), t('Add a playlist you are allowed to use, or browse public channels from around the world.'),
       btn(t('Add channels'), () => addChannels(), { kind: 'primary', icon: 'plus' }), btn(t('Browse worldwide channels'), async () => { await enableProvider('channels'); renderLive(root); }, { icon: 'globe' })));
     return;
   }

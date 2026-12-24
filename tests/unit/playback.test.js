@@ -73,6 +73,9 @@ test('Film recovery and quality changes keep the position', async () => {
   c.el.currentTime = 400; c.swap('u:480p'); c.el.ready(1000);
   assert.equal(c.position, 400); assert.equal(c.el.src, 'u:480p');
 });
+test('Plain files play whether hls is false, missing or unsupported', async () => {
+  for (const hls of [false, undefined, true]) { const { c } = setup({ resolve: async () => ({ url: 'u:x.webm', hls }), hls: () => ({ isSupported: () => false }) }); await c.play({ id: 'f', kind: 'film', title: 'f' }); c.el.ready(); assert.equal(c.status, 'playing'); assert.equal(c.el.src, 'u:x.webm'); }
+});
 test('Karaoke borrows the speakers and hands them back', async () => {
   const { c } = setup(); let stopped = 0;
   await c.play(track('a')); c.el.ready(); c.el.currentTime = 12;

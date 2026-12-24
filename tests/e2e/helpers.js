@@ -37,6 +37,10 @@ export async function openApp({ viewport = { width: 390, height: 844 }, mic = tr
       if (ch === 'dead') return r.fulfill({ status: 403, headers: cors, body: '' });
       if (name && existsSync(f)) { if (slow) await new Promise((x) => setTimeout(x, Math.random() * slow)); return r.fulfill({ path: f, headers: cors }).catch(() => {}); }
     }
+    if (u.host === 'commons.wikimedia.org' && u.pathname === '/w/api.php') return r.fulfill({ json: { query: { pages: [{ videoinfo: [{ derivatives: [{ src: 'https://upload.wikimedia.org/small.360p.webm', type: 'video/webm', transcodekey: '360p.vp9.webm' }, { src: 'https://upload.wikimedia.org/full.webm', type: 'video/webm', height: 720 }], timedtext: [{ src: 'https://commons.wikimedia.org/cap.vtt', srclang: 'en', label: 'English' }] }] }] } }, headers: cors });
+    if (/\.vtt$/.test(u.pathname)) return r.fulfill({ body: 'WEBVTT\n\n00:00.000 --> 01:00.000\nOnline caption', headers: cors });
+    if (/\.(webm|ogv)$/i.test(u.pathname)) { const b = readFileSync(fx('Test Film.webm')), m = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range || ''), from = m ? +m[1] : 0, to = m?.[2] ? +m[2] : b.length - 1; return r.fulfill({ status: m ? 206 : 200, body: b.subarray(from, to + 1), headers: { ...cors, 'content-type': 'video/webm', 'accept-ranges': 'bytes', ...(m ? { 'content-range': `bytes ${from}-${to}/${b.length}` } : {}) } }); }
+    if (u.host === 'radio.test') return r.fulfill({ path: fx('song1.mp3') });
     if (/\.(jpe?g|png)$/i.test(u.pathname)) return r.fulfill({ path: fx('poster.jpg') });
     return r.abort();
   });

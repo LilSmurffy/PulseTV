@@ -38,7 +38,7 @@ export function renderMovies(root, params = {}) {
 
 function filmView(body, repaint) {
   if (!state.prefs.providers.films) {
-    fill(body, empty('film', t('Thousands of free films'), t('Browse {n} public-domain and openly licensed films. Posters and video come from Wikimedia Commons, which sees your network address.', { n: num(catalogue.films().length) }), btn(t('Turn on free films'), async () => { await enableProvider('films'); repaint(); }, { kind: 'primary', icon: 'film' }), btn(t('Add videos'), () => importMedia('video/*,.mkv,.srt,.vtt'), { icon: 'plus' })));
+    fill(body, empty('pic:film', t('Thousands of free films'), t('Browse {n} public-domain and openly licensed films. Posters and video come from Wikimedia Commons, which sees your network address.', { n: num(catalogue.films().length) }), btn(t('Turn on free films'), async () => { await enableProvider('films'); repaint(); }, { kind: 'primary', icon: 'film' }), btn(t('Add videos'), () => importMedia('video/*,.mkv,.srt,.vtt'), { icon: 'plus' })));
     return;
   }
   const all = [...online, ...allFilms().filter((x) => !online.some((o) => o.id === x.id))], box = h('div'), filters = h('div', { class: 'filters' });

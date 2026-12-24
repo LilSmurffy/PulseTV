@@ -32,7 +32,7 @@ export function renderMusic(root, params = {}) {
   }
 }
 
-const noMusic = () => empty('music', t('Your music, on your terms'), t('Add files from this device, or connect your own Jellyfin or Navidrome server. Nothing is uploaded.'), btn(t('Add music'), addMusic, { kind: 'primary', icon: 'plus' }), btn(t('Listen to radio'), () => go('music', { view: 'radio' }), { icon: 'radio' }));
+const noMusic = () => empty('pic:music', t('Your music, on your terms'), t('Add files from this device, or connect your own Jellyfin or Navidrome server. Nothing is uploaded.'), btn(t('Add music'), addMusic, { kind: 'primary', icon: 'plus' }), btn(t('Listen to radio'), () => go('music', { view: 'radio' }), { icon: 'radio' }));
 
 function homeView(body) {
   const all = tracks();
@@ -108,7 +108,7 @@ const serverMenu = (s) => menu(s.name, [['refresh', t('Update library'), async (
 // ── Radio ────────────────────────────────────────────────────────────────────
 const stations = () => [...channels().filter((c) => c.kind === 'radio'), ...lib.lists.flatMap((l) => l.channels).filter((c) => c.kind === 'radio' && !channels().includes(c)), ...(state.prefs.providers.radio ? catalogue.radio() : [])];
 function radioView(body) {
-  if (!stations().length) { fill(body, empty('radio', t('Radio from anywhere'), t('Browse about 1,000 public stations by country and city. Playing one contacts that station directly.'), btn(t('Turn on radio'), async () => { await enableProvider('radio'); radioView(body); }, { kind: 'primary', icon: 'radio' }), btn(t('Add a stream'), () => addChannels('link')))); return; }
+  if (!stations().length) { fill(body, empty('pic:radio', t('Radio from anywhere'), t('Browse about 1,000 public stations by country and city. Playing one contacts that station directly.'), btn(t('Turn on radio'), async () => { await enableProvider('radio'); radioView(body); }, { kind: 'primary', icon: 'radio' }), btn(t('Add a stream'), () => addChannels('link')))); return; }
   const all = stations(), box = h('div'), home = state.prefs.country || 'MY';
   const pick = (key, title) => {
     const counts = new Map(); for (const s of all) if ((key !== 'area' || s.country === f.country) && (key === 'genre' ? s.genres[0] : s[key])) { const v = key === 'genre' ? s.genres[0] : s[key]; counts.set(v, (counts.get(v) || 0) + 1); }
