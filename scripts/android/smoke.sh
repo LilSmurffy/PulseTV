@@ -32,7 +32,11 @@ tap Karaoke; sleep 2; tap "Try a song"; sleep 9; shot stage
 adb shell appops get $app RECORD_AUDIO | tee "$out/mic.txt"; grep -q running "$out/mic.txt" && echo "ok microphone is on during the song"
 adb shell input keyevent BACK; sleep 3; shot after-back
 adb shell appops get $app RECORD_AUDIO > "$out/mic.txt"; if grep -q running "$out/mic.txt"; then echo "FAILED microphone still open"; exit 1; fi; echo "ok microphone closed with the stage"
-page=$(ui); case "$page" in *"Search songs"*) echo "ok Back returned to the song list";; *) echo "FAILED Back"; exit 1;; esac
+page=$(ui); case "$page" in *"Sing Twinkle"*) echo "ok Back returned to the song list";; *) echo "FAILED Back"; exit 1;; esac
+
+pid=$(adb shell pidof $app)
+for n in 1 2 3; do tap "Sing Twinkle, Twinkle, Little Star"; sleep 7; [ "$(adb shell pidof $app)" = "$pid" ] || { shot restart; echo "FAILED the app restarted in round $n"; exit 1; }; adb shell input keyevent BACK; sleep 5; done
+shot settled; adb shell dumpsys window | grep -q "mCurrentFocus.*$app" && echo "ok three more songs, same process, still in front" || { echo "FAILED not in front"; exit 1; }
 
 # Radio needs the internet and a working station, so this part reports without failing the build.
 ( tap Music; sleep 1; tap Radio; sleep 1; tap "Turn on radio"; sleep 2; tap "Play Nasional FM"; sleep 12; shot radio
