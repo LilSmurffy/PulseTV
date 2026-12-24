@@ -18,7 +18,7 @@ let mixes = null;
 export function renderMusic(root, params = {}) {
   if (params.view) { f.view = params.view; f.open = params.open || null; if (params.country !== undefined) f.country = params.country; }
   if (f.open) { detail(root); return; }
-  const body = h('div'), views = [['home', t('Library')], ['tracks', t('Tracks')], ['albums', t('Albums')], ['artists', t('Artists')], ['playlists', t('Playlists')], ['radio', t('Radio')]];
+  const body = h('div'), views = [['home', t('Library')], ['radio', t('Radio')], ['tracks', t('Tracks')], ['playlists', t('Playlists')], ['albums', t('Albums')], ['artists', t('Artists')]];
   const paint = () => { fill(body); ({ home: homeView, tracks: trackView, albums: () => groupView('album'), artists: () => groupView('artist'), playlists: playlistView, radio: radioView }[f.view])(body, () => renderMusic(root)); };
   fill(root, h('div', { class: 'pageHead' }, h('h1', { class: 'pageTitle' }, t('Music')), iconBtn('plus', t('Add music'), addMusic)), chips(views, f.view, (v) => { f.view = v; f.q = ''; paint(); }, t('Music sections')), body);
   paint();
