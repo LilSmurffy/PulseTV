@@ -1,58 +1,33 @@
-<p align="center"><img src="android/banner.png" width="230" alt="Pulse TV"></p>
+# PulseTV
 
-# Pulse TV 3.0
+Live TV, Music, Movies and Karaoke in one app. Free, open source, no ads, no account, no tracking.
 
-A personal TV, radio, video and music player for Android, Android TV, iPhone, iPad and desktop. Pick a theme, find a live stream that works on your network and save your favourite channels. The app connects directly to broadcasters.
+**Version 4.0.0** · [User guide](docs/USAGE.md) · [Build it](docs/BUILD.md) · [Architecture](docs/ARCHITECTURE.md) · [What was tested](docs/TESTING.md)
 
-**[Android APK](https://raw.githubusercontent.com/LilSmurffy/PulseTV/main/downloads/PulseTV.apk)** · [Desktop HTML](https://github.com/LilSmurffy/PulseTV/raw/refs/heads/main/downloads/PulseTV.html) · [iOS web app bundle for hosting](https://github.com/LilSmurffy/PulseTV/raw/refs/heads/main/downloads/PulseTV-web.zip) · [Checksums](downloads/SHA256SUMS.txt) · [Release notes](RELEASE.md)
+![Home, Live TV, Music, Movies and Karaoke](docs/screenshots/overview.png)
 
-<img src="assets/sarawak.webp" width="100%" alt="A rhinoceros hornbill in a Borneo rainforest, the new Pulse TV nature banner">
+## Get it
 
-## New in 3.0
-
-| Section | Start here |
+| Platform | How |
 | --- | --- |
-| Radio | Choose a region, country or local area. Search 1,046 station entries in 121 countries, or use the Malaysia shortcut. |
-| Movies and TV Shows | Choose live channels, add videos from your device or save Apple TV listings to your watchlist. On phones, both sections are under Watch. |
-| Music | Select personal files, create playlists and use the queue, shuffle, repeat and mini-player. |
-| Home | Go to Settings → Organise Home to move or hide rows. |
-| Player | See the channel and loading state while the connection starts. Enable Reduce motion for a still transition. |
+| Android 8 or newer, Android TV | [PulseTV.apk](downloads/PulseTV.apk). Installs over 3.0.1 and keeps your data |
+| Any modern browser | Download [PulseTV.html](downloads/PulseTV.html) and open it |
+| Windows 10 and 11, 64-bit | Open the newest passing [build](../../actions/workflows/build.yml) and download `PulseTV-windows-x64` (needs a GitHub sign-in) |
+| iPhone and iPad | Build with Xcode. See [the steps](docs/BUILD.md#iphone-and-ipad) |
 
-[Full walkthrough](docs/USAGE.md#new-in-pulse-tv-30) · [What was tested](RELEASE.md)
+Pulse TV 3.0 and earlier used a different signing key, so 4.0 installs beside them. [Checksums](downloads/SHA256SUMS.txt)
 
-## Install
+## What it does
 
-| Device | What to do |
-| --- | --- |
-| Android 8.0 or newer | Open the APK with a current Android System WebView installed. Install over 1.1 or 2.0. All three builds use the same app ID and signing certificate. |
-| Android TV | Transfer the APK, install from a file manager and use the remote. The device needs a working WebView. |
-| iPhone or iPad | Open a hosted edition of Pulse TV in Safari. Choose **Share → Add to Home Screen**, turn on **Open as Web App** if shown, then tap **Add**. |
-| Web host | Extract the [web bundle](downloads/PulseTV-web.zip) to its own HTTPS directory. Open the directory URL in Safari. [Hosting instructions](docs/BUILD.md#host-the-iphone-and-ipad-edition) |
-| Desktop | Save the single HTML file to disk and open it in a current browser. |
+- **Live TV.** Your M3U lists, 8,000 public channels by country, programme guide, reminders and automatic recovery when a feed drops.
+- **Music.** Your files or your own Jellyfin or Navidrome server, synced lyrics, playlists, mixes made on your device, and about 1,000 radio stations.
+- **Movies.** About 2,600 public-domain and openly licensed films, your own videos, captions and resume.
+- **Karaoke.** Tap **Sing this song** and the player becomes a stage. UltraStar charts, live pitch, transparent scoring, duets and a fair singer queue.
+- **Surprise me.** Pick a mood and a time limit, get one thing to play.
+- English and Bahasa Melayu.
 
-The iOS edition is a Home Screen web app. The ZIP contains its website files. It cannot be installed directly as an IPA. Earlier Android 1.0 builds have a separate app ID and keep separate data.
+Online sources are off until you turn them on, and **Local-only mode** stops every network request.
 
-## Find something that plays
+## Licence
 
-1. Open **Live TV → Picks**. The 13 links in Picks started playing during the [release check](RELEASE.md#playback-check). The selection includes sports, documentaries, news and a Malaysian kids channel.
-2. Choose **Check channels**. Pulse tries up to eight public video feeds, one at a time, with sound muted. This uses data. A successful batch turns on **Available only**. Repeat to test other feeds in your selection.
-3. **Available only** shows your own recent playback results on Home and Live TV. A check requires advancing video. Results expire after 30 minutes. No broadcaster is guaranteed to stay online.
-4. Turn off **Available only** to browse other channels. Try **Malaysia**, **All** or **IPTV-org**. Combine a category, country and search term. **Refresh** updates the list and **New** shows URLs added since the previous successful snapshot.
-
-The bundled directory contains 8,349 unique HTTPS HLS links across 30 categories. Picks is a subset. Location, rights, codecs and network conditions can change what plays.
-
-## Make it yours
-
-- **Settings** is the gear at the top. Choose Lagoon, Iris, Ember, Lime or Daylight. Manage sound, motion, viewing history, playback checks and imports.
-- **Home** features an animated launch screen, channel artwork, Quick tune and category shortcuts. Illustrations represent genres. They do not show the current programme.
-- **Player** supports a mini-player, filtered channel switching and a sleep timer. Android has a second built-in video player and a separate broadcaster viewer. Website links can open in Safari on iOS.
-- **TV guide** reads XMLTV in Malaysia time. **My list** holds favourites, history, reminders and imports on this device.
-
-## Guides
-
-- [Setup, sample playlists, controls, privacy and troubleshooting](docs/USAGE.md)
-- [Build, host and verify the app](docs/BUILD.md)
-- [Publish a GitHub release](docs/PUBLISH.md)
-- [Directory sources and licences](docs/SOURCES.md)
-
-Use channels you have permission to access. Pulse TV does not host or record broadcasts, issue subscriptions or supply credentials.
+[MIT](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) and the [projects studied](docs/references.md). PulseTV hosts no media. Channels and films belong to their owners, and availability depends on them. The 3.0 source is in [`legacy/v3`](legacy/v3).

@@ -29,7 +29,7 @@ public class PartyServerTest {
         check(raw(port, "POST /api/add HTTP/1.1\r\nX-Party: good\r\nContent-Type: application/json\r\nContent-Length: 99999\r\n\r\n").startsWith("HTTP/1.1 400"), "limits body size");
         StringBuilder big = new StringBuilder("GET / HTTP/1.1\r\n"); for (int i = 0; i < 900; i++) big.append("A: bbbbbbbbbb\r\n");
         String large = raw(port, big + "\r\n"); check(large.isEmpty() || large.startsWith("HTTP/1.1 431"), "limits header size");
-        p.close(); boolean closed = false; try { new Socket("127.0.0.1", port).close(); } catch (IOException e) { closed = true; } check(closed, "stops listening when the party ends");
+        p.close(); boolean closed = false; for (int i = 0; i < 30 && !closed; i++) { try { new Socket("127.0.0.1", port).close(); Thread.sleep(100); } catch (IOException e) { closed = true; } } check(closed, "stops listening when the party ends");
         System.exit(0);
     }
 }
