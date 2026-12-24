@@ -13,7 +13,7 @@ Version 4.0.0, 24 December 2026. **No physical phone, tablet, TV, iPhone or home
 | Captioned film resumes within two seconds after a restart, also offline with a local file | Pass | Chromium |
 | Karaoke timing against known timestamps | Pass | Unit tests to 1 ms; on-screen sweep in Chromium |
 | Pitch scoring with predefined data | Pass: 10,000 for perfect, exact partial value, 0 for silence, 0 for a wrong note | Unit tests, and Chromium with a recorded tone as the microphone |
-| Microphone closes on exit | Pass | Chromium, Android 14 emulator |
+| Microphone closes on exit | Pass | Chromium, Android 14 and 15 emulators |
 | Phone, landscape, tablet and desktop sizes | Pass at six sizes: nothing off screen, every control named, touch targets at least 40 px high | Chromium |
 | Large text at 200%, reduced motion, keyboard and arrow keys | Pass | Chromium |
 | Text contrast at least 4.5:1 in all 12 theme and accent pairs | Pass | Calculated |
@@ -25,7 +25,7 @@ Version 4.0.0, 24 December 2026. **No physical phone, tablet, TV, iPhone or home
 
 | Platform | Built | Ran | What the run covered |
 | --- | --- | --- | --- |
-| Android | Yes, Gradle with lint, and the release APK | Emulator, Android 14 (13 also opened and sang) | Update over 3.0.1, launch, karaoke four times in a row, microphone on and off, Back |
+| Android | Yes, Gradle with lint, and the release APK | Emulators, Android 14 and 15 (13 also opened and sang) | Update over 3.0.1, launch, karaoke four times in a row, microphone on and off, Back, live radio in the background with system controls and a headset pause button |
 | iOS | Yes, Xcode 16.4, simulator and unsigned device build | iPhone simulator | Launch, keychain, karaoke stage |
 | Windows x64 | Yes, .NET 8 | Windows Server on GitHub | Launch, protected storage, karaoke stage (the server has no microphone) |
 | Browser | Yes | Chromium | Everything in the first table |
