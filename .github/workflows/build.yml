@@ -81,6 +81,10 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: ./scripts/android/smoke.sh downloads/PulseTV.apk build/emulator $(ls /tmp/old.apk 2>/dev/null) 2>&1 | tee build/emulator.log; grep -q "SMOKE PASSED" build/emulator.log
       - uses: actions/upload-artifact@v4

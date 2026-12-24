@@ -2,7 +2,7 @@
 # Runs on an Android emulator. Usage: smoke.sh <apk> <output dir> [older apk to update from]
 set -euo pipefail
 apk="$1"; out="$2"; old="${3:-}"; app=my.pulse.tv; mkdir -p "$out"
-shot() { adb exec-out screencap -p > "$out/$1.png"; }
+shot() { adb shell screencap -p /sdcard/s.png && adb pull -q /sdcard/s.png "$out/$1.png" >/dev/null || echo "no picture: $1"; }
 ui() { for _ in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb exec-out cat /sdcard/ui.xml && return; sleep 2; done; }
 tap() { # tap the first node whose text or description contains $1
   local xy; for _ in $(seq 1 12); do

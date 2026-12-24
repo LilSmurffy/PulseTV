@@ -104,7 +104,7 @@ async function boot() {
   window.addEventListener('drop', (e) => { document.body.classList.remove('drop'); if (e.dataTransfer?.files.length) { e.preventDefault(); importMedia(undefined, [...e.dataTransfer.files]); } });
   setInterval(checkReminders, 30000); checkReminders();
   navigator.storage?.persist?.().catch(() => {});
-  if (/^https?:$/.test(location.protocol) && native.platform === 'web') navigator.serviceWorker?.register('sw.js').catch(() => {});
+  if ($('link[rel=manifest]') && /^https?:$/.test(location.protocol)) navigator.serviceWorker?.register('sw.js').catch(() => {});
 }
 const safeStorage = () => { try { localStorage.getItem('x'); return localStorage; } catch { return { getItem: () => null }; } };
 

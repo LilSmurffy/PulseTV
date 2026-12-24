@@ -66,7 +66,7 @@ class Stage {
     if (this.scored) await this.openMics();
     if (this.closed) return;
     if (!this.chart) this.note.textContent = t('Lyrics only. Add an UltraStar chart for this song to get notes and scoring.');
-    else if (!this.backing) this.note.textContent = t('This plays the original recording. Add an instrumental file to sing without the lead voice.');
+    else if (!this.backing && !this.note.textContent) this.note.textContent = t('This plays the original recording. Add an instrumental file to sing without the lead voice.');
     this.routeAudio();
     await new Promise((r) => { if (this.audio.readyState >= 1) r(); else { this.audio.onloadedmetadata = r; this.audio.onerror = () => { this.note.textContent = t('This device cannot play the song file.'); r(); }; } });
     if (this.closed) return;
