@@ -22,11 +22,20 @@ adb shell dumpsys package $app | grep -E "versionName|versionCode" | head -2
 adb shell pm grant $app android.permission.RECORD_AUDIO
 adb shell am start -W -n $app/my.pulse.live.Home; wait_ready; echo "ok page ready"; sleep 3; shot home
 tap Karaoke; sleep 2; tap "Try a song"; sleep 9; shot stage
-adb shell dumpsys audio | grep -iE "$app|pack:.*pulse" | head -5 || true
-adb shell appops get $app RECORD_AUDIO || true
-adb shell input keyevent BACK; sleep 2; shot after-back
-ui | grep -q "Karaoke" && echo "ok stage closes with Back"
-adb shell input keyevent HOME; sleep 2; adb shell am start -W -n $app/my.pulse.live.Home; sleep 2
+adb shell appops get $app RECORD_AUDIO | tee "$out/mic.txt"; grep -q running "$out/mic.txt" && echo "ok microphone is on during the song"
+adb shell input keyevent BACK; sleep 3; shot after-back
+adb shell appops get $app RECORD_AUDIO > "$out/mic.txt"; if grep -q running "$out/mic.txt"; then echo "FAILED microphone still open"; exit 1; fi; echo "ok microphone closed with the stage"
+page=$(ui); case "$page" in *"Search songs"*) echo "ok Back returned to the song list";; *) echo "FAILED Back"; exit 1;; esac
+
+# Radio needs the internet and a working station, so this part reports without failing the build.
+( tap Music; sleep 1; tap Radio; sleep 1; tap "Turn on radio"; sleep 2; tap "Play Nasional FM"; sleep 12; shot radio
+  adb shell dumpsys media_session | grep -A14 "PulseTV" | grep -E "state=PlaybackState|description=" | head -2
+  adb shell dumpsys activity services $app | grep -E "isForeground|foregroundId" | head -2
+  adb shell input keyevent HOME; sleep 8
+  adb shell dumpsys audio | grep -E "AudioPlaybackConfiguration.*state:started" | head -3
+  adb shell dumpsys media_session | grep -A14 "PulseTV" | grep -oE "state=[A-Z_]+\([0-9]\)|state=PlaybackState \{state=[^,]*, position=[0-9]*" | head -1
+  adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; echo "after a headset pause button:"; adb shell dumpsys media_session | grep -A14 "PulseTV" | grep -oE "PlaybackState \{state=[^,]*" | head -1 ) || echo "radio check did not finish"
+adb shell am start -W -n $app/my.pulse.live.Home >/dev/null; sleep 2
 adb shell pidof $app >/dev/null && echo "ok still running"
 if adb logcat -d -s AndroidRuntime:E | grep -q "$app"; then adb logcat -d -s AndroidRuntime:E | tail -40; exit 1; fi
 echo "SMOKE PASSED"

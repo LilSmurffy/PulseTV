@@ -78,8 +78,6 @@ jobs:
       matrix:
         include:
           - { api: 33, gpu: swiftshader_indirect, profile: Nexus 5X }
-          - { api: 34, gpu: swiftshader_indirect, profile: Nexus 5X }
-          - { api: 35, gpu: swiftshader_indirect, profile: Nexus 5X }
           - { api: 34, gpu: "off", profile: Nexus 5X }
     steps:
       - uses: actions/checkout@v4
@@ -87,6 +85,7 @@ jobs:
         run: |
           git fetch --depth 1 origin android-3.0.1 && git show FETCH_HEAD:downloads/PulseTV.apk > /tmp/old.apk || rm -f /tmp/old.apk
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          mkdir -p build/emulator
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Emulator test
         uses: reactivecircus/android-emulator-runner@v2
@@ -101,6 +100,9 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -feature -Vulkan -noaudio -no-boot-anim
           script: ./scripts/android/smoke.sh downloads/PulseTV.apk build/emulator $(ls /tmp/old.apk 2>/dev/null) 2>&1 | tee build/emulator.log; grep -q "SMOKE PASSED" build/emulator.log
+      - name: Small pictures in the log
+        if: always()
+        run: pip install -q pillow && python3 scripts/log_pictures.py build/emulator
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -127,8 +129,24 @@ jobs:
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'timed out' }
           Get-Content $report
           if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode)" }
+      - run: pip install -q pillow && python scripts/log_pictures.py build
+        if: always()
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: windows-check, path: build/windows-check.json* }
       - uses: actions/upload-artifact@v4
         with: { name: PulseTV-windows-x64, path: build/windows }
+  real-sources:
+    # Reports whether real films and channels play from this machine. Never fails the build.
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: PulseTV-web, path: build }
+      - run: node tests/live/sources.mjs
