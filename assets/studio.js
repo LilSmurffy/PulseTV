@@ -58,7 +58,7 @@ function settings(){
   <section class="config"><h2>About Pulse TV</h2>
    ${pref('usage','','Info','How Pulse works','Playback, controls, privacy and sources.')}
    ${android?'':pref('iosHelp','','Smartphone','Add to iPhone or iPad','Install the web app from Safari.')}
-   <small class="buildLabel">Pulse TV 3.0 · ${android?'Android':'Web'} · Malaysia time</small>
+   <small class="buildLabel">Pulse TV 3.0.1 · ${android?'Android':'Web'} · Malaysia time</small>
   </section></div>`;
 }
 function savedSettings(focus){

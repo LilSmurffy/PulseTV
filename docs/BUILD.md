@@ -26,7 +26,7 @@
 | `test.cjs` | Offline logic tests using a simulated DOM and media player |
 | `downloads/` | The distributed 3.0 files and their SHA-256 checksums |
 
-The Android package ID is `my.pulse.live`. Version 3.0 has version code 4, minimum API 26 and target API 34. The build scripts generate a small Android wrapper directly. This project has no Gradle or Android Studio setup.
+The Android application ID is `my.pulse.tv` from 3.0.1 (`my.pulse.live` up to 3.0). Java classes keep the `my.pulse.live` package. Version 3.0.1 has version code 5, minimum API 26 and target API 34. The build scripts generate a small Android wrapper directly. This project has no Gradle or Android Studio setup.
 
 ## Build locally
 
@@ -56,6 +56,8 @@ Serve the generated `dist` directory at its own HTTPS root or subdirectory. The 
 On an iPhone, open the hosted address in Safari and follow [the Home Screen steps](USAGE.md#iphone-and-ipad). No Xcode project, signed IPA or App Store listing is included.
 
 ## Signing and updates
+
+Version 3.0.1 starts a new signing series because the earlier key is no longer available. Later releases with the ID `my.pulse.tv` must use the same new key. The paragraph below covers versions up to 3.0.
 
 Version 1.0 used a one-time signing key. Versions 1.1, 2.0 and 3.0 share a package ID and signing certificate. They coexist with 1.0. The signing key for the supplied build is outside the repository. **A build signed with a different key cannot update this APK in place.** Preserve your playlist URLs and guide files before replacing it. Removing an installed app can erase its local settings.
 

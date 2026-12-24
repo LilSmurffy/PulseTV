@@ -1,6 +1,7 @@
 """Binary Android manifest and a drawable table for launcher artwork."""
 from dex import u2,u4,pad
-pkg='my.pulse.live'
+pkg='my.pulse.live'  # Java class package
+appid='my.pulse.tv'  # Installed application ID (new signing key from 3.0.1)
 nil=0xffffffff
 def chunk(kind,head,body):
     return u2(kind,len(head)+8)+u4(len(head)+8+len(body))+head+body
@@ -12,7 +13,7 @@ def pool(strings):
 def table():
     globalpool=pool(['res/drawable/icon.png','res/drawable/banner.png'])
     types=pool(['drawable']);keys=pool(['icon','banner'])
-    package=u4(127)+pkg.encode('utf-16le').ljust(256,b'\0')+u4(288,1,288+len(types),2,0)
+    package=u4(127)+appid.encode('utf-16le').ljust(256,b'\0')+u4(288,1,288+len(types),2,0)
     spec=chunk(0x0202,u4(1,2),u4(0,0))
     config=u4(64)+bytes(60)
     entry=lambda i:u2(8,0)+u4(i)+u2(8,0x300)+u4(i)
@@ -45,12 +46,12 @@ def manifest():
     def end(name):node(259,u4(nil,idx(name)))
     def tag(key,**kw):start(key,**kw);end(key)
     node(256,u4(android,ns))
-    start('manifest',package=pkg,versionCode=4,versionName='3.0')
+    start('manifest',package=appid,versionCode=5,versionName='3.0.1')
     tag('uses-sdk',minSdkVersion=26,targetSdkVersion=34)
     tag('uses-permission',name='android.permission.INTERNET')
     tag('uses-feature',name='android.hardware.touchscreen',required=False)
     tag('uses-feature',name='android.software.leanback',required=False)
-    start('application',label='Pulse TV 3.0',theme=0x0103022e,hardwareAccelerated=True,allowBackup=False,
+    start('application',label='Pulse TV 3.0.1',theme=0x0103022e,hardwareAccelerated=True,allowBackup=False,
           usesCleartextTraffic=False,icon=0x7f010000,banner=0x7f010001)
     start('activity',name=pkg+'.Home',exported=True,configChanges=0x4b0)
     start('intent-filter')

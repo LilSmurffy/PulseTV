@@ -1,3 +1,12 @@
+# Pulse TV 3.0.1
+
+- **Android installs as a separate app.** The earlier signing key is no longer available, so 3.0.1 uses a new key and the application ID `my.pulse.tv` (version code 5). It sits beside Pulse TV 3.0 and does not replace it. Playlists, favourites and settings do not carry over automatically.
+- TV1, TV2, TV3 and other website-only channels explain the provider step first. A matching imported playlist entry plays inside Pulse.
+- Dropped HLS streams are retried, including after the device reconnects, and playback errors are more specific.
+- Automated tests and the project's APK checks passed. No physical device or live stream was tested.
+
+The notes below describe 3.0.
+
 # Pulse TV 3.0.0
 
 [Android download](https://raw.githubusercontent.com/LilSmurffy/PulseTV/main/downloads/PulseTV.apk) · [Desktop HTML](downloads/PulseTV.html) · [iPhone and iPad web bundle](downloads/PulseTV-web.zip) · [Checksums](downloads/SHA256SUMS.txt) · [User guide](docs/USAGE.md)

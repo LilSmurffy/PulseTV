@@ -86,7 +86,7 @@ with zipfile.ZipFile(apk) as z:
                 assert bool(props['exported'])==props['name'].endswith('.Home')
             if tag=='uses-permission':perms.append(props['name'])
             if tag=='uses-sdk':assert props=={'minSdkVersion':26,'targetSdkVersion':34}
-            if tag=='manifest':assert props['package']=='my.pulse.live' and props['versionCode']==4 and props['versionName']=='3.0'
+            if tag=='manifest':assert props['package']=='my.pulse.tv' and props['versionCode']==5 and props['versionName']=='3.0.1'
         if k==259:assert stack.pop()==pool[ui(b,20)]
     assert not stack and perms==['android.permission.INTERNET']
     assert activities==['my.pulse.live.Home','my.pulse.live.Player','my.pulse.live.Provider']
