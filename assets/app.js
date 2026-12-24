@@ -7,7 +7,7 @@ const ic=(n,k='')=>`<svg class="${k}" width="24" height="24" aria-hidden="true" 
 const button=(a,v,html,k='',label='')=>`<button data-a="${a}" data-v="${e(v)}" class="${k}" ${label?'aria-label="'+e(label)+'" title="'+e(label)+'"':''}>${html}</button>`;
 const ib=(a,v,n,label,k='')=>button(a,v,ic(n),'icon '+k,label);
 const launch=(url,html,k='',name='',id='')=>`<a class="${k}" href="${e(url)}" ${android?'':'target="_blank" rel="noopener noreferrer"'} data-open="${e(id)}" ${name?'aria-label="'+e(name)+'" title="'+e(name)+'"':''}>${html}</a>`;
-const openLink=(c,html,k)=>c.url?button('play',c.id,html,k,'Play '+c.name):launch(c.page,html,k,'Open '+c.name+' on '+c.source,c.id);
+const openLink=(c,html,k)=>c.url||stations.includes(c)?button('play',c.id,html,k,c.url?'Play '+c.name:'Open '+c.name+' on '+c.source):launch(c.page,html,k,'Open '+c.name+' on '+c.source,c.id);
 const brand=`<svg aria-hidden="true" viewBox="10 11 82 74" stroke="currentColor" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M16 39v18m15-31v44m16-53 34 23q11 8 0 16L47 79"/><path d="M47 39v18l13-9z" stroke-width="5" fill="currentColor"/></svg><span>Pulse<i>TV</i></span>`;
 function get(k,f){try{return JSON.parse(localStorage.getItem('ptv.'+k))??f}catch{return f}}
 function set(k,x){try{localStorage.setItem('ptv.'+k,JSON.stringify(x));return true}catch{return false}}
@@ -116,8 +116,27 @@ function nativePlayer(c){
  if(!android||!safeUrl(c?.url))return;
  stop();location.href='pulsetv://play?url='+encodeURIComponent(c.url);
 }
+const plainName=n=>String(n).replace(/\([^)]*\)|\[[^\]]*\]|\bHD\b|\s/gi,'').toLowerCase();
+function providerChoice(c){
+ const own=custom.find(x=>x.url&&plainName(x.name)===plainName(c.name));
+ if(own){play(own);toast('Playing '+own.name+' from your playlist');return}
+ show(e(c.name),`<div class="stack"><p>Pulse has no direct ${e(c.name)} stream. You can watch on ${e(c.source)}, which may ask you to sign in or limit by region.</p><p>Have an authorised stream link? Import it as “${e(c.name)}” and Pulse will play it here.</p>${launch(c.page,'Open '+e(c.source),'btn primary','',c.id)}</div>`);
+}
+function failureReason(d){
+ if(navigator.onLine===false)return ['You are offline','Playback retries when the connection returns.'];
+ const code=d?.response?.code;
+ if(code===401||code===403||code===451)return ['Access refused (HTTP '+code+')','The broadcaster may require sign-in or block your region.'];
+ if(code===404||code===410)return ['Stream address not found','This link has moved or closed. Try another source.'];
+ if(d?.type==='networkError')return ['Could not reach the stream','Check your connection. The host may also block in-app players.'];
+ if(d?.type==='mediaError')return ['This device could not decode the stream','Try the Android player or another source.'];
+ return ['Stream unavailable','No playable video arrived. Try again or choose another channel.'];
+}
+let retryOnline='';
+globalThis.addEventListener?.('online',()=>{if(playing&&playing.id===retryOnline)play(playing,true)});
 async function play(c,force=false){
+ if(c&&!c.url&&!c.file&&c.page&&stations.includes(c)){providerChoice(c);return}
  if(!c?.url&&!c?.file)return;
+ retryOnline='';
  const stayMini=!!playing&&force&&isAudio(c)&&player.classList.contains('mini');
  const endAt=force?sleepEnd:0;
  stopChecks();closeDialog();if(!playing)returnTo=document.activeElement;stop();record(c.id);
@@ -161,7 +180,7 @@ async function play(c,force=false){
  const canHls=isHls&&typeof Hls!=='undefined'&&Hls.isSupported();
  const nativeHls=isHls&&v.canPlayType?.('application/vnd.apple.mpegurl');
  const paths=canHls?(nativeHls?['video','hls']:['hls','video']):['video'];
- let attempt=0,started=false;
+ let attempt=0,started=false,netTries=0,mediaTried=false,lastError;
  function start(){
   const id=++attempt,path=paths.shift();
   const active=()=>v===video&&playing===c&&id===attempt;
@@ -174,7 +193,9 @@ async function play(c,force=false){
    }
    if(radio&&$('#miniInfo'))$('#miniInfo').textContent='Unable to play';
    if(!demo&&!local&&!document.hidden&&navigator.onLine!==false)report(c,'failed');
-   status.classList.remove('buffering');restoreTuning(status);status.innerHTML=`<div class="stack center"><b>${local?'File unavailable':'Stream unavailable'}</b><small>${local?'Choose a supported format or add the file again.':'Try another station or channel. Some feeds are offline or region restricted.'}</small><div class="row wrap">${button('retry','','Retry','btn primary miniBtn')}${android&&!demo&&!radio&&!local?button('openNative','','Android player','btn miniBtn'):''}${c.page?launch(c.page,'Open provider','btn miniBtn'):''}</div></div>`;
+   status.classList.remove('buffering');restoreTuning(status);status.hidden=false;
+   const why=failureReason(lastError);if(!local)retryOnline=c.id;
+   status.innerHTML=`<div class="stack center"><b>${local?'File unavailable':why[0]}</b><small>${local?'Choose a supported format or add the file again.':why[1]}</small><div class="row wrap">${button('retry','','Retry','btn primary miniBtn')}${android&&!demo&&!radio&&!local?button('openNative','','Android player','btn miniBtn'):''}${c.page?launch(c.page,'Open provider','btn miniBtn'):''}</div></div>`;
   }
   function waiting(){if(active()){clearTimeout(stall);if(started&&v.paused)return;if(started&&!v.paused){status.classList.add('buffering');status.innerHTML=connecting(c,'Buffering');restoreTuning(status)}stall=setTimeout(problem,started?19000:12000)}}
   if(id>1){
@@ -183,7 +204,7 @@ async function play(c,force=false){
    restoreTuning(status);status.classList.add('buffering');status.innerHTML=connecting(c,'Trying another player')
   }
   v.onerror=problem;v.onwaiting=waiting;
-  v.onplaying=()=>{if(!active())return;started=true;clearTimeout(stall);
+  v.onplaying=()=>{if(!active())return;started=true;netTries=0;retryOnline='';clearTimeout(stall);
    if(radio&&$('#miniInfo'))$('#miniInfo').textContent=local?c.artist:placeName(c);
    dismissTuning(status,v);transport(true)
   };
@@ -197,7 +218,13 @@ async function play(c,force=false){
   try{
    if(path==='hls'){
     const engine=hls=new Hls({enableWorker:false,maxBufferLength:25,backBufferLength:15});
-    engine.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)problem()});
+    engine.on(Hls.Events.ERROR,(_,data)=>{
+     if(!data.fatal||!active())return;
+     lastError=data;
+     if(started&&data.type==='networkError'&&netTries<3){netTries++;engine.startLoad();waiting();return}
+     if(data.type==='mediaError'&&!mediaTried){mediaTried=true;engine.recoverMediaError();waiting();return}
+     problem()
+    });
     engine.on(Hls.Events.MANIFEST_PARSED,resume);
     engine.loadSource(source);engine.attachMedia(v)
    }else{v.src=source;resume()}
