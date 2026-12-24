@@ -21,6 +21,15 @@ export function allow(url, { lan = false } = {}) {
   return safe;
 }
 
+// AbortSignal.any is missing before Chrome 116 and Safari 17.4.
+function anySignal(a, b) {
+  if (!a) return b;
+  if (AbortSignal.any) return AbortSignal.any([a, b]);
+  const c = new AbortController(), stop = () => c.abort();
+  for (const s of [a, b]) { if (s.aborted) stop(); s.addEventListener('abort', stop, { once: true }); }
+  return c.signal;
+}
+
 async function readLimited(res, maxBytes) {
   if (+res.headers.get('content-length') > maxBytes) throw new NetError('size', 'The file is too large');
   if (!res.body?.getReader) {
@@ -45,7 +54,7 @@ export async function fetchText(url, { lan = false, maxBytes = 30e6, timeout = 2
   try {
     const res = await fetch(safe, {
       method, headers, body, referrerPolicy: 'no-referrer', credentials: 'omit', redirect: 'follow',
-      signal: signal ? AbortSignal.any([signal, limit]) : limit,
+      signal: anySignal(signal, limit),
     });
     if (!res.ok) throw new NetError('http', `The server answered ${res.status}`, res.status);
     return await readLimited(res, maxBytes);

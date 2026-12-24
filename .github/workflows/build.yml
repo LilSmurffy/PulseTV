@@ -69,6 +69,20 @@ jobs:
           tool=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
           $tool verify --verbose --print-certs downloads/PulseTV.apk | grep -vi "warning"
           $(dirname $tool)/aapt2 dump badging downloads/PulseTV.apk | head -30
+  emulator:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 33, gpu: swiftshader_indirect, profile: Nexus 5X }
+          - { api: 34, gpu: swiftshader_indirect, profile: Nexus 5X }
+          - { api: 35, gpu: swiftshader_indirect, profile: Nexus 5X }
+          - { api: 34, gpu: "off", profile: Nexus 5X }
+    steps:
+      - uses: actions/checkout@v4
       - name: Previous version, for the update test
         run: |
           git fetch --depth 1 origin android-3.0.1 && git show FETCH_HEAD:downloads/PulseTV.apk > /tmp/old.apk || rm -f /tmp/old.apk
@@ -77,20 +91,20 @@ jobs:
       - name: Emulator test
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: ${{ matrix.profile }}
           cores: 4
           ram-size: 4096M
           heap-size: 512M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -feature -Vulkan -noaudio -no-boot-anim
           script: ./scripts/android/smoke.sh downloads/PulseTV.apk build/emulator $(ls /tmp/old.apk 2>/dev/null) 2>&1 | tee build/emulator.log; grep -q "SMOKE PASSED" build/emulator.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-emulator
+          name: android-emulator-${{ matrix.api }}-${{ matrix.gpu }}
           path: |
             build/emulator
             build/emulator.log
@@ -118,36 +132,3 @@ jobs:
         with: { name: windows-check, path: build/windows-check.json* }
       - uses: actions/upload-artifact@v4
         with: { name: PulseTV-windows-x64, path: build/windows }
-  ios:
-    needs: web
-    runs-on: macos-15
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: PulseTV-web, path: build }
-      - name: Build for the simulator and for devices (unsigned)
-        run: |
-          set -o pipefail
-          xcodebuild -version
-          xcodebuild -project shells/ios/PulseTV.xcodeproj -scheme PulseTV -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios build | tail -30
-          xcodebuild -project shells/ios/PulseTV.xcodeproj -scheme PulseTV -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -8
-      - name: Run on a simulator
-        run: |
-          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print([x["udid"] for k in sorted(d) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")][-1])')
-          xcrun simctl boot $id; xcrun simctl bootstatus $id -b
-          xcrun simctl install $id build/ios/Build/Products/Debug-iphonesimulator/PulseTV.app
-          xcrun simctl privacy $id grant microphone my.pulse.tv
-          xcrun simctl launch --console-pty $id my.pulse.tv --self-check > build/ios-check.log 2>&1 &
-          for i in $(seq 1 60); do grep -q "PULSE-SELF-CHECK" build/ios-check.log && break; sleep 3; done
-          xcrun simctl io $id screenshot build/ios-check.png
-          grep "PULSE-SELF-CHECK" build/ios-check.log
-          grep "PULSE-SELF-CHECK vault=ok" build/ios-check.log | grep -q 'ready":true'
-      - run: cd build/ios/Build/Products/Debug-iphonesimulator && zip -qry $GITHUB_WORKSPACE/build/PulseTV-simulator.zip PulseTV.app
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: PulseTV-ios-simulator
-          path: |
-            build/PulseTV-simulator.zip
-            build/ios-check.*

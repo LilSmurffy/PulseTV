@@ -1,0 +1,43 @@
+name: iPhone and iPad
+on:
+  push:
+    branches: [main, pulsetv-4]
+    paths: [shells/ios/**, .github/workflows/ios.yml]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build
+      - name: Build for the simulator and for devices (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project shells/ios/PulseTV.xcodeproj -scheme PulseTV -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios build | tail -30
+          xcodebuild -project shells/ios/PulseTV.xcodeproj -scheme PulseTV -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -8
+      - name: Run on a simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print([x["udid"] for k in sorted(d) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")][-1])')
+          xcrun simctl boot $id; xcrun simctl bootstatus $id -b
+          xcrun simctl install $id build/ios/Build/Products/Debug-iphonesimulator/PulseTV.app
+          xcrun simctl privacy $id grant microphone my.pulse.tv
+          xcrun simctl launch --console-pty $id my.pulse.tv --self-check > build/ios-check.log 2>&1 &
+          for i in $(seq 1 60); do grep -q "PULSE-SELF-CHECK" build/ios-check.log && break; sleep 3; done
+          xcrun simctl io $id screenshot build/ios-check.png
+          grep "PULSE-SELF-CHECK" build/ios-check.log
+          grep "PULSE-SELF-CHECK vault=ok" build/ios-check.log | grep -q 'ready":true'
+      - run: cd build/ios/Build/Products/Debug-iphonesimulator && zip -qry $GITHUB_WORKSPACE/build/PulseTV-simulator.zip PulseTV.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PulseTV-ios-simulator
+          path: |
+            build/PulseTV-simulator.zip
+            build/ios-check.*

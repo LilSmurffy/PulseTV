@@ -86,4 +86,4 @@ Upload `build/web/` to any HTTPS host. Browsers block many live streams there be
 
 ## Continuous integration
 
-`.github/workflows/build.yml` runs the tests, builds all three platforms, installs the APK over 3.0.1 on an Android emulator, starts the Windows program and runs the iOS app in a simulator. Builds are attached to each run under **Artifacts**.
+`.github/workflows/build.yml` runs the tests, builds Android and Windows, installs the APK over 3.0.1 on Android emulators and starts the Windows program. `ios.yml` builds the iOS app and runs it in a simulator. Builds are attached to each run under **Artifacts**.
