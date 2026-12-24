@@ -71,7 +71,7 @@ press('filter','Sports');assert.ok(matched.some(c=>c.id==='sukan'));assert.ok(ma
 press('world','Music');assert.ok(matched.length>60);
 press('chip','Providers');assert.ok(matched.length>0&&matched.every(c=>!c.url));assert.doesNotMatch($('#results').innerHTML,/target="_blank"/);
 press('nav','Home');
-press('nextSlide');assert.match($('#hero').innerHTML,/FIFA/);assert.ok(main.innerHTML.includes('https://rtmklik.rtm.gov.my/live/sukanrtm'));
+press('nextSlide');assert.match($('#hero').innerHTML,/FIFA/);assert.ok(main.innerHTML.includes('data-v="sukan"'));
 press('nextSlide');assert.match($('#hero').innerHTML,/DW English/);
 press('fav','tv3');assert.ok(isFav('tv3'));
 navigate('My list');assert.match(main.innerHTML,/Open TV3 on Tonton/);
@@ -243,3 +243,15 @@ run(String.raw`
  console.log('PASS: built-in URL recognition, fallback mirror, valid refresh, stable IDs and retention of existing channels on update failure.');
 })()
 `).catch(err=>{console.error(err);process.exitCode=1});
+
+run(`{
+ stop();custom=[];rebuild();
+ const tv1=stations.find(c=>c.id==='tv1');
+ assert.ok(openLink(tv1,'x','').includes('<button'));
+ play(tv1);assert.equal(playing,null);
+ custom=[{id:'mine',name:'TV1 HD',url:'https://example.com/a.m3u8',custom:true,group:'News',source:'Mine'}];rebuild();
+ play(tv1);assert.equal(playing.id,'mine');
+ assert.match(failureReason({response:{code:403}})[0],/403/);
+ stop();custom=[];rebuild();
+}`);
+console.log('PASS: provider choice, matching playlist entry, failure reasons.');
