@@ -28,8 +28,12 @@ jobs:
           xcrun simctl boot $id; xcrun simctl bootstatus $id -b
           xcrun simctl install $id build/ios/Build/Products/Debug-iphonesimulator/PulseTV.app
           xcrun simctl privacy $id grant microphone my.pulse.tv
-          xcrun simctl launch --console-pty $id my.pulse.tv --self-check > build/ios-check.log 2>&1 &
-          for i in $(seq 1 60); do grep -q "PULSE-SELF-CHECK" build/ios-check.log && break; sleep 3; done
+          for try in 1 2 3; do
+            xcrun simctl launch --console-pty --terminate-running-process $id my.pulse.tv --self-check > build/ios-check.log 2>&1 &
+            for i in $(seq 1 25); do grep -q "PULSE-SELF-CHECK" build/ios-check.log && break 2; sleep 3; done
+            echo "launch $try gave no answer:"; tail -5 build/ios-check.log
+            ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i pulse && { cat ~/Library/Logs/DiagnosticReports/PulseTV* | head -60; exit 1; } || true
+          done
           xcrun simctl io $id screenshot build/ios-check.png
           grep "PULSE-SELF-CHECK" build/ios-check.log
           grep "PULSE-SELF-CHECK vault=ok" build/ios-check.log | grep -q 'ready":true'
